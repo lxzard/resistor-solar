@@ -33,6 +33,10 @@
       --fill: rgba(20, 20, 20, 0.05);
       --band: rgba(20, 20, 20, 0.10);   /* 오차 범위 */
       --miss: rgba(20, 20, 20, 0.045);  /* 데이터 없음 구간 */
+      --temp: #c0612b;                  /* 측정기 온도 */
+      --st-ok: #2f8a4f;                 /* 상태: 정상 */
+      --st-bad: #c8352b;                /* 상태: 오류 */
+      --st-caution: #b7791f;            /* 상태: 주의 */
       color-scheme: light dark;
     }
     @media (prefers-color-scheme: dark) {
@@ -53,6 +57,10 @@
         --fill: rgba(243, 240, 232, 0.07);
         --band: rgba(243, 240, 232, 0.13);
         --miss: rgba(243, 240, 232, 0.05);
+        --temp: #e8935f;
+        --st-ok: #5fbf86;
+        --st-bad: #ff6b5f;
+        --st-caution: #e3b341;
       }
     }
 
@@ -87,18 +95,6 @@
     @keyframes ping { 0% { transform: scale(.6); opacity: .8; } 100% { transform: scale(1.6); opacity: 0; } }
     .updated { font-family: var(--mono); font-size: 12px; }
     .updated.stale { color: var(--warn); }
-
-    /* ---------- Page navigation ---------- */
-    .page-nav { display: flex; gap: 4px; margin-top: 18px; }
-    .page-tab {
-      padding: 8px 14px; border: 0; border-bottom: 2px solid transparent;
-      background: transparent; color: var(--ink-2); cursor: pointer;
-      font: inherit; font-size: 14px;
-    }
-    .page-tab:hover { color: var(--ink); }
-    .page-tab[aria-selected="true"] { border-bottom-color: var(--ink); color: var(--ink); font-weight: 700; }
-    .page-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
-    .page-panel[hidden] { display: none; }
 
     /* ---------- Notices ---------- */
     .notices { display: grid; gap: 8px; margin-top: 24px; }
@@ -170,30 +166,6 @@
     .chart-wrap { position: relative; height: 340px; }
     .chart-note { margin-top: 10px; font-size: 12px; color: var(--ink-3); }
 
-    /* ---------- Model explanation ---------- */
-    .model-intro { max-width: 760px; color: var(--ink-2); }
-    .model-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-    .model-card {
-      background: var(--surface); border: 1px solid var(--line);
-      border-radius: var(--radius); padding: 20px;
-    }
-    .model-card h3 { font-size: 15px; margin-bottom: 8px; }
-    .model-card p, .model-card li { font-size: 14px; color: var(--ink-2); }
-    .model-card ul { padding-left: 20px; display: grid; gap: 6px; }
-    .formula {
-      margin-top: 12px; padding: 16px; overflow-x: auto;
-      border-radius: 8px; background: var(--bg);
-      font: 14px/1.8 var(--mono); color: var(--ink);
-      white-space: nowrap;
-    }
-    .model-table-wrap { overflow-x: auto; }
-    .model-table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 13px; }
-    .model-table th, .model-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: right; }
-    .model-table th { color: var(--ink-2); font-weight: 500; white-space: nowrap; }
-    .model-table th:first-child, .model-table td:first-child { text-align: left; }
-    .model-table td:not(:first-child) { font-family: var(--mono); }
-    .model-note { margin-top: 12px; font-size: 12px; color: var(--ink-3); }
-
     /* ---------- Skeleton ---------- */
     .sk {
       color: transparent !important;
@@ -209,6 +181,229 @@
     .flash { animation: flash 1s ease; }
     @keyframes flash { 0% { background: var(--flash); } 100% { background: transparent; } }
 
+    /* ---------- Tabs ---------- */
+    [hidden] { display: none !important; }
+    .tabs { display: flex; gap: 4px; margin-top: 20px; border-bottom: 1px solid var(--line); }
+    .tab {
+      appearance: none; background: none; border: 0; font: inherit; font-size: 15px;
+      padding: 10px 14px; color: var(--ink-3); cursor: pointer;
+      border-bottom: 2px solid transparent; margin-bottom: -1px;
+    }
+    .tab:hover { color: var(--ink-2); }
+    .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 700; }
+    .tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+
+    /* ---------- Meter ---------- */
+    .m-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .m-big {
+      display: flex; align-items: baseline; gap: 8px; margin-top: 4px;
+      font-family: var(--mono); font-weight: 500; font-size: clamp(44px, 8vw, 64px); letter-spacing: -0.04em; line-height: 1.05;
+    }
+    .m-big small { font-size: 16px; letter-spacing: 0; color: var(--ink-2); font-family: "Noto Sans KR", sans-serif; }
+    .m-big.empty { font-family: "Noto Sans KR", sans-serif; font-size: 28px; color: var(--ink-3); letter-spacing: -0.01em; }
+    .m-caption { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500;
+      padding: 3px 10px; border-radius: 999px; border: 1px solid var(--ink-3); color: var(--ink-3);
+    }
+    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .badge.ok { color: var(--ok); border-color: var(--ok); }
+    .badge.warn { color: var(--warn); border-color: var(--warn); }
+    .row .bad { color: var(--warn); }
+    .day-nav { display: flex; align-items: center; gap: 6px; }
+    .btn {
+      appearance: none; font: inherit; font-size: 13px; color: var(--ink); cursor: pointer;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px;
+    }
+    .btn:disabled { color: var(--ink-3); cursor: default; opacity: .5; }
+    .btn:focus-visible, .date-in:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+    .date-in {
+      font-family: var(--mono); font-size: 13px; color: var(--ink); background: var(--surface);
+      border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; color-scheme: light dark;
+    }
+    .mstats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); margin-bottom: 16px; }
+    .mstats .stat-value { font-size: 18px; }
+    .mstats .stat-sub { font-size: 12px; color: var(--ink-3); font-family: var(--mono); }
+    .legend i.temp { border-top-color: var(--temp); }
+    .legend i.dot-t { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--temp); }
+    .chart-empty {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: var(--ink-3); font-size: 14px; pointer-events: none;
+    }
+    .err-list { list-style: none; display: grid; }
+    .err-list li {
+      display: grid; grid-template-columns: 150px 64px 1fr auto; gap: 12px; align-items: baseline;
+      padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px;
+    }
+    .err-list li:first-child { border-top: 0; }
+    .err-time { font-family: var(--mono); color: var(--ink-2); font-size: 12px; }
+    .err-cat { font-size: 12px; color: var(--ink-2); }
+    .err-msg { font-family: var(--mono); font-size: 12px; word-break: break-word; }
+    .err-cnt { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+    .m-empty { font-size: 14px; color: var(--ink-3); }
+    .next-up { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .next-up.late { color: var(--warn); }
+    .next-up small { color: var(--ink-3); font-size: 11px; margin-left: 4px; }
+
+    /* ---------- 측정기 상태 회로도 ---------- */
+    .diag-card { padding: 16px; }
+    #mDiagram svg { display: block; width: 100%; height: auto; }
+    .legend i.sw { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--ink-3); }
+    .legend i.sw.ok { background: var(--st-ok); }
+    .legend i.sw.caution { background: var(--st-caution); }
+    .legend i.sw.bad { background: var(--st-bad); }
+    .dg-node { color: var(--ink-3); }
+    .dg-node.ok { color: var(--st-ok); }
+    .dg-node.caution { color: var(--st-caution); }
+    .dg-node.bad { color: var(--st-bad); }
+    .dg-node rect { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+    .dg-node.unknown rect { stroke: var(--line); stroke-dasharray: 4 3; }
+    .dg-node.ok rect { fill: color-mix(in srgb, var(--st-ok) 9%, var(--surface)); }
+    .dg-node.caution rect { fill: color-mix(in srgb, var(--st-caution) 11%, var(--surface)); }
+    .dg-node.bad rect { fill: color-mix(in srgb, var(--st-bad) 10%, var(--surface)); }
+    .dg-node circle { fill: currentColor; }
+    .dg-title { fill: var(--ink); font: 700 13px "Noto Sans KR", sans-serif; }
+    .dg-role { fill: var(--ink-3); font: 11px "Noto Sans KR", sans-serif; }
+    .dg-sub { fill: currentColor; font: 500 11.5px "JetBrains Mono", "Noto Sans KR", monospace; }
+    .dg-node.unknown .dg-sub { fill: var(--ink-3); }
+    .dg-edge { fill: none; stroke: var(--line); stroke-width: 2; }
+    .dg-edge.ok { stroke: var(--st-ok); }
+    .dg-edge.caution { stroke: var(--st-caution); }
+    .dg-edge.bad { stroke: var(--st-bad); stroke-dasharray: 3 4; }
+    .dg-edge.unknown { stroke-dasharray: 3 4; }
+    .dg-edge.power { stroke-dasharray: 7 4; }
+    .dg-edge.flow.ok { stroke-dasharray: 6 6; animation: dgflow 1.1s linear infinite; }
+    @keyframes dgflow { to { stroke-dashoffset: -12; } }
+    .dg-cap { fill: var(--ink-3); font: 11px "Noto Sans KR", sans-serif; }
+
+
+    /* ---------- 작동 원리 ---------- */
+    .doc { max-width: 760px; margin: 0 auto; }
+    .doc-head { margin-top: 36px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+    .doc-title { font-size: clamp(22px, 3.4vw, 28px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.35; }
+    .doc-lead { margin-top: 12px; font-size: 16px; color: var(--ink-2); line-height: 1.85; }
+    .doc-lead b { color: var(--ink); }
+    .doc section { margin-top: 56px; }
+    .doc h3 { font-size: 21px; font-weight: 700; letter-spacing: -0.015em; display: flex; align-items: center; gap: 10px; scroll-margin-top: 16px; }
+    .doc h3 .num {
+      display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
+      background: var(--ink); color: var(--bg); font: 500 13px var(--mono);
+    }
+    .doc h4 { font-size: 16px; font-weight: 700; margin-top: 28px; }
+    .doc p, .doc li { font-size: 15.5px; line-height: 1.85; }
+    .doc p { margin-top: 10px; }
+    .doc ul, .doc ol { margin-top: 10px; padding-left: 22px; display: grid; gap: 6px; }
+    .doc b { font-weight: 700; }
+    .doc code { font-family: var(--mono); font-size: 0.88em; background: var(--fill); padding: 1px 5px; border-radius: 4px; }
+    .doc .note { font-size: 13.5px; color: var(--ink-3); line-height: 1.7; }
+    .formula {
+      font-family: var(--mono); font-size: 14px; background: var(--surface); border: 1px solid var(--line);
+      border-left: 3px solid var(--ink); border-radius: 8px; padding: 12px 14px; margin-top: 12px; overflow-x: auto; line-height: 1.6;
+    }
+    .formula.small { font-size: 12px; margin-top: 14px; color: var(--ink-2); }
+    .callout { margin-top: 18px; padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 14.5px; line-height: 1.8; }
+    .toc { margin-top: 24px; padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .toc-title { font-size: 13px; color: var(--ink-3); margin-bottom: 6px; }
+    .toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 28px; display: block; }
+    .toc li { font-size: 14.5px; line-height: 1.9; }
+    .toc a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+    .toc a:hover { border-bottom-color: var(--ink); }
+    .tbl { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+    .tbl th, .tbl td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.6; }
+    .tbl thead th { font-size: 12.5px; color: var(--ink-3); font-weight: 500; border-bottom-color: var(--ink); }
+    .tbl tbody th { font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+    .tbl.coef td, .tbl.coef th { font-family: var(--mono); font-size: 13px; }
+    .tbl.coef td:first-child { font-family: "Noto Sans KR", sans-serif; }
+    .tbl.paths td:first-child { white-space: nowrap; }
+    .steps { counter-reset: st; list-style: none; padding-left: 0 !important; }
+    .steps > li { counter-increment: st; position: relative; padding-left: 36px; }
+    .steps > li::before {
+      content: counter(st); position: absolute; left: 0; top: 3px; width: 24px; height: 24px; border-radius: 50%;
+      border: 1px solid var(--ink); font: 500 12px/22px var(--mono); text-align: center;
+    }
+    /* 흐름도: 두 갈래가 하나의 Firebase로 모임 */
+    .flow { margin-top: 18px; display: grid; justify-items: stretch; --gap: 20px; }
+    .flow-cols { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); grid-auto-flow: column; column-gap: var(--gap); }
+    .flow-col { display: contents; }   /* 두 기둥의 같은 줄 높이를 맞춤 */
+    .flow-tag { font-size: 12px; color: var(--ink-3); margin: 0 0 6px !important; text-align: center; }
+    .flow-box { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 12px; text-align: center; }
+    .flow-box b { display: block; font-size: 14px; }
+    .flow-box span { display: block; font-size: 12px; color: var(--ink-3); }
+    .flow-box.hl { border-color: var(--ink); border-width: 1.5px; }
+    .flow-center { width: calc((100% - var(--gap)) / 2); justify-self: center; }
+    .flow-arrow { display: block; position: relative; background: var(--ink-3); }
+    .flow-arrow.down { width: 1px; height: 22px; justify-self: center; margin-bottom: 6px; }
+    .flow-arrow.down::after {
+      content: ""; position: absolute; left: -4px; bottom: -6px;
+      border: 4px solid transparent; border-top: 6px solid var(--ink-3); border-bottom: 0;
+    }
+    .flow-merge { position: relative; height: 40px; }
+    .flow-merge::before {   /* 두 기둥의 가운데에서 내려와 만나는 선 */
+      content: ""; position: absolute; top: 0; height: 18px;
+      left: calc((100% - var(--gap)) / 4); right: calc((100% - var(--gap)) / 4);
+      border: 1px solid var(--ink-3); border-top: 0; border-radius: 0 0 8px 8px;
+    }
+    .flow-merge::after {    /* 가운데에서 Firebase로 내려가는 화살표 */
+      content: ""; position: absolute; left: 50%; top: 18px; bottom: 6px; width: 1px; background: var(--ink-3);
+      box-shadow: none;
+    }
+    .flow-merge + .flow-box { position: relative; }
+    .flow-merge + .flow-box::before {
+      content: ""; position: absolute; left: calc(50% - 4px); top: -7px;
+      border: 4px solid transparent; border-top: 6px solid var(--ink-3); border-bottom: 0;
+    }
+    .repo-link {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px;
+      padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+      color: var(--ink); text-decoration: none;
+    }
+    .repo-link:hover { border-color: var(--ink); }
+    .repo-link b { display: block; font-size: 14.5px; }
+    .repo-link span { display: block; font-size: 12.5px; color: var(--ink-3); }
+    .repo-link code { font-size: 12.5px; }
+    .repo-link .go { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+    /* 계산기 */
+    .calc { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .calc-ctrl { display: grid; gap: 16px; align-content: start; }
+    .row-ctrl { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 12px; }
+    .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+    .seg button { appearance: none; font: inherit; font-size: 13px; padding: 7px 12px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
+    .seg button + button { border-left: 1px solid var(--line); }
+    .seg button[aria-checked="true"] { background: var(--ink); color: var(--bg); }
+    .seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+    .ctl { display: grid; gap: 6px; font-size: 13.5px; color: var(--ink-2); }
+    .ctl b { color: var(--ink); font-family: var(--mono); font-weight: 500; }
+    .ctl small { color: var(--ink-3); }
+    .ctl input[type=range] { width: 100%; accent-color: var(--ink); }
+    .chk { font-size: 13.5px; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+    .chk input { accent-color: var(--ink); }
+    .doc .calc-big { font-family: var(--mono); font-size: 44px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; margin-top: 2px; }
+    .calc-big small { font-size: 15px; color: var(--ink-2); font-family: "Noto Sans KR", sans-serif; margin-left: 4px; letter-spacing: 0; }
+    .calc-pm { font-size: 15px; color: var(--ink-3); letter-spacing: 0; }
+    .terms { margin-top: 14px; display: grid; gap: 8px; }
+    .term { display: grid; grid-template-columns: 112px 1fr 64px; gap: 8px; align-items: center; font-size: 12.5px; color: var(--ink-2); }
+    .term .val { font-family: var(--mono); text-align: right; color: var(--ink); }
+    .term .track { position: relative; height: 10px; }
+    .term .track::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink-3); }
+    .term .bar2 { position: absolute; top: 0; height: 100%; border-radius: 2px; background: var(--ink); }
+    .term .bar2.neg { background: var(--temp); }
+    .ivbox { margin-top: 16px; }
+    .iv-wrap { height: 280px; }
+    .iv-read { font-size: 13.5px; margin-top: 10px; color: var(--ink-2); }
+    .iv-read b { font-family: var(--mono); color: var(--ink); font-weight: 500; }
+    @media (max-width: 820px) {
+      .calc { grid-template-columns: 1fr; }
+      .toc ol { columns: 1; }
+      .flow { --gap: 10px; }
+      .flow-box { padding: 8px 8px; }
+      .flow-box b { font-size: 13px; }
+      .flow-box span { font-size: 11px; }
+      .flow-center { width: 70%; }
+      .doc p, .doc li { font-size: 15px; }
+      .tbl { font-size: 13px; }
+      .tbl.paths td:first-child { white-space: normal; word-break: break-all; }
+    }
+
     footer {
       margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line);
       font-size: 12px; color: var(--ink-3);
@@ -219,6 +414,12 @@
     @media (max-width: 820px) {
       .hero { grid-template-columns: 1fr; }
       .cards { grid-template-columns: 1fr; }
+      .m-grid { grid-template-columns: 1fr; }
+      .mstats { grid-template-columns: repeat(2, 1fr); }
+      .mstats .stat:nth-child(3) { padding-left: 0; border-left: 0; }
+      .err-list li { grid-template-columns: 1fr auto; gap: 2px 12px; }
+      .err-list .err-cat { text-align: right; }
+      .err-list .err-cnt { text-align: right; }
     }
     @media (max-width: 520px) {
       .wrap { padding: 28px 16px 48px; }
@@ -239,10 +440,6 @@
       <div>
         <p class="eyebrow">SOLAR POWER MONITOR</p>
         <h1>학교 태양광 발전 모니터링</h1>
-        <nav class="page-nav" aria-label="페이지 선택" role="tablist">
-          <button class="page-tab" id="dashboardTab" type="button" role="tab" aria-selected="true" aria-controls="dashboardPage" data-page="dashboard">발전량 모니터링</button>
-          <button class="page-tab" id="modelTab" type="button" role="tab" aria-selected="false" aria-controls="modelPage" data-page="model" tabindex="-1">예측 모델 설명</button>
-        </nav>
       </div>
       <div class="status">
         <span class="live" id="live" data-state="wait"><span class="dot"></span><span id="liveText">연결 중…</span></span>
@@ -250,11 +447,17 @@
       </div>
     </header>
 
-    <div class="page-panel" id="dashboardPage">
-      <div class="notices" id="notices" aria-live="polite"></div>
+    <nav class="tabs" role="tablist" aria-label="화면 선택">
+      <button class="tab" role="tab" id="tab-forecast" aria-controls="panel-forecast" aria-selected="true">발전량 예측</button>
+      <button class="tab" role="tab" id="tab-meter" aria-controls="panel-meter" aria-selected="false" tabindex="-1">일사량 측정기</button>
+      <button class="tab" role="tab" id="tab-about" aria-controls="panel-about" aria-selected="false" tabindex="-1">작동 원리</button>
+    </nav>
 
-      <!-- 오늘 -->
-      <section class="hero" aria-live="polite">
+    <div class="notices" id="notices" aria-live="polite"></div>
+
+    <div id="panel-forecast" role="tabpanel" aria-labelledby="tab-forecast">
+    <!-- 오늘 -->
+    <section class="hero" aria-live="polite">
       <div>
         <p class="hero-label">오늘 예상 발전량</p>
         <div class="hero-value" id="heroValueWrap">
@@ -267,109 +470,472 @@
         <div class="stat"><p class="stat-label">일평균</p><p class="stat-value"><span id="statAvg" class="sk">000.0</span><small>kWh</small></p></div>
         <div class="stat"><p class="stat-label">최고</p><p class="stat-value"><span id="statMax" class="sk">000.0</span><small>kWh</small></p></div>
       </div>
-      </section>
+    </section>
 
-      <!-- 3일 예측 -->
-      <section>
-        <div class="section-head">
-          <h2>3일 발전량 예측</h2>
-          <span class="sub">ECMWF 일사량 예보 기반 · ± 평균 오차</span>
+    <!-- 3일 예측 -->
+    <section>
+      <div class="section-head">
+        <h2>3일 발전량 예측</h2>
+        <span class="sub">ECMWF 일사량 예보 기반 · ± 평균 오차</span>
+      </div>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <!-- 그래프 -->
+    <section>
+      <div class="section-head">
+        <h2>발전량 추이</h2>
+        <div class="legend">
+          <span><i></i>지난 기록</span>
+          <span><i class="dashed"></i>예측</span>
+          <span><i class="band"></i>오차 범위</span>
+          <span><i class="miss"></i>데이터 없음</span>
+          <span><i class="dot-t"></i>측정 기반 실제(추정)</span>
         </div>
-        <div class="cards" id="cards"></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-wrap" id="chartWrap">
+          <div class="sk sk-block"></div>
+          <canvas id="chart" aria-label="일별 발전량 그래프"></canvas>
+        </div>
+        <p class="chart-note">오차 범위는 과거 1년 데이터로 검증한 모델의 평균 오차(±)입니다. 실제 발전량이 이 범위를 벗어나는 날도 있습니다.<br />
+          주황 점은 학교 측정기로 잰 실제 일사량을 처음 만든 모델(관측 일사량 → 발전량)에 넣어 계산한 <b>추정</b> 발전량입니다. 하루 일사량의 90% 이상을 측정한 날만 표시하며, 측정기 보정 계수가 임시값이라 오차가 클 수 있습니다.</p>
+      </div>
+    </section>
+    </div>
+
+    <!-- ================= 일사량 측정기 ================= -->
+    <div id="panel-meter" role="tabpanel" aria-labelledby="tab-meter" hidden>
+      <div class="notices" id="meterNotices" aria-live="polite"></div>
+
+      <section style="margin-top:28px">
+        <div class="section-head">
+          <h2>측정기 연결 상태</h2>
+          <div class="legend">
+            <span><i class="sw ok"></i>정상</span>
+            <span><i class="sw caution"></i>주의</span>
+            <span><i class="sw bad"></i>오류</span>
+            <span><i class="sw"></i>확인 불가</span>
+          </div>
+        </div>
+        <div class="card diag-card"><div id="mDiagram" role="img" aria-label="측정기 연결 상태 회로도"></div></div>
       </section>
 
-      <!-- 그래프 -->
+      <section class="m-grid">
+        <article class="card" aria-live="polite">
+          <div class="card-top">
+            <span class="chip">최근 측정값</span>
+            <span class="card-date" id="mLatestTime"><span class="sk">00-00 00:00</span></span>
+          </div>
+          <p class="stat-label">패널 단락 전류 · 10분 평균</p>
+          <div class="m-big" id="mCurrentWrap"><span id="mCurrent" class="sk">000.0</span><small>mA</small></div>
+          <p class="m-caption" id="mRange">&nbsp;</p>
+          <div class="card-rows" id="mLatestRows">
+            <div class="row"><span class="sk">패널 온도</span><span class="sk">00.0 °C</span></div>
+            <div class="row"><span class="sk">추정 일사량</span><span class="sk">000 W/m²</span></div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <span class="chip">측정기 상태</span>
+            <span id="mBadge" class="badge">확인 중</span>
+          </div>
+          <div class="card-rows" id="mStatusRows" style="margin-top:0;padding-top:0;border-top:0">
+            <div class="row"><span class="sk">마지막 전송</span><span class="sk">0000-00-00 00:00</span></div>
+            <div class="row"><span class="sk">작동 모드</span><span class="sk">주간 측정</span></div>
+            <div class="row"><span class="sk">Wi-Fi</span><span class="sk">-00 dBm</span></div>
+            <div class="row"><span class="sk">센서</span><span class="sk">정상</span></div>
+          </div>
+        </article>
+      </section>
+
       <section>
         <div class="section-head">
-          <h2>발전량 추이</h2>
-          <div class="legend">
-            <span><i></i>지난 기록</span>
-            <span><i class="dashed"></i>예측</span>
-            <span><i class="band"></i>오차 범위</span>
-            <span><i class="miss"></i>데이터 없음</span>
+          <h2>하루 측정 기록</h2>
+          <div class="day-nav">
+            <button class="btn" id="mPrev" aria-label="이전 날">◀</button>
+            <input type="date" class="date-in" id="mDate" aria-label="날짜 선택" />
+            <button class="btn" id="mNext" aria-label="다음 날">▶</button>
+            <button class="btn" id="mToday">오늘</button>
           </div>
+        </div>
+        <div class="mstats">
+          <div class="stat"><p class="stat-label">측정 구간</p><p class="stat-value"><span id="msCount" class="sk">00</span><small>개</small></p><p class="stat-sub" id="msSpan">&nbsp;</p></div>
+          <div class="stat"><p class="stat-label">최대 전류</p><p class="stat-value"><span id="msMax" class="sk">000.0</span><small>mA</small></p><p class="stat-sub" id="msMaxAt">&nbsp;</p></div>
+          <div class="stat"><p class="stat-label">패널 최고 온도</p><p class="stat-value"><span id="msTemp" class="sk">00.0</span><small>°C</small></p><p class="stat-sub" id="msTempMin">&nbsp;</p></div>
+          <div class="stat"><p class="stat-label">일사량 합계 (추정)</p><p class="stat-value"><span id="msIrr" class="sk">0.00</span><small>kWh/m²</small></p><p class="stat-sub" id="msIrrNote">&nbsp;</p></div>
         </div>
         <div class="chart-box">
-          <div class="chart-wrap" id="chartWrap">
-            <div class="sk sk-block"></div>
-            <canvas id="chart" aria-label="일별 발전량 그래프"></canvas>
+          <div class="legend" style="margin-bottom:10px">
+            <span><i></i>전류 (10분 평균)</span>
+            <span><i class="band"></i>1분 평균 최소~최대</span>
+            <span><i class="temp"></i>패널 온도</span>
+            <span><i class="dot-t"></i>밤 온도</span>
           </div>
-          <p class="chart-note">오차 범위는 과거 1년 데이터로 검증한 모델의 평균 오차(±)입니다. 실제 발전량이 이 범위를 벗어나는 날도 있습니다.</p>
+          <div class="chart-wrap" id="mChartWrap">
+            <div class="sk sk-block"></div>
+            <canvas id="mChart" aria-label="하루 측정 그래프"></canvas>
+            <div class="chart-empty" id="mChartEmpty" hidden>이 날짜의 측정 기록이 없습니다.</div>
+          </div>
+          <p class="chart-note" id="mChartNote">전류는 측정용 패널의 단락 전류로, 패널에 닿는 햇빛의 세기에 비례합니다.</p>
         </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>예보 vs 실측 일사량</h2>
+          <span class="sub" id="cmpSub">최근 측정일 중 하루 일사량의 90% 이상을 잰 날</span>
+        </div>
+        <div class="mstats">
+          <div class="stat"><p class="stat-label">비교한 날</p><p class="stat-value"><span id="cmpN">–</span><small>일</small></p><p class="stat-sub" id="cmpRange">&nbsp;</p></div>
+          <div class="stat"><p class="stat-label">예보 경향</p><p class="stat-value"><span id="cmpBias">–</span><small>%</small></p><p class="stat-sub" id="cmpBiasNote">&nbsp;</p></div>
+          <div class="stat"><p class="stat-label">평균 오차</p><p class="stat-value"><span id="cmpMape">–</span><small>%</small></p><p class="stat-sub">예보와 실측 차이의 크기</p></div>
+          <div class="stat"><p class="stat-label">가장 크게 빗나간 날</p><p class="stat-value"><span id="cmpWorst">–</span></p><p class="stat-sub" id="cmpWorstNote">&nbsp;</p></div>
+        </div>
+        <div class="chart-box">
+          <div class="legend" style="margin-bottom:10px">
+            <span><i class="band" style="background:var(--ink-3)"></i>예보 (1일 전, ECMWF)</span>
+            <span><i class="band" style="background:var(--temp)"></i>실측 (측정기)</span>
+          </div>
+          <div class="chart-wrap" id="cmpWrap" style="height:260px">
+            <canvas id="cmpChart" aria-label="날짜별 예보 일사량과 실측 일사량 비교 그래프"></canvas>
+            <div class="chart-empty" id="cmpEmpty" hidden>비교할 날이 아직 없습니다. 하루 대부분을 측정한 날이 쌓이면 표시됩니다.</div>
+          </div>
+          <p class="chart-note">실측 일사량은 <span id="cmpK">임시</span> 보정 계수로 계산한 값입니다. 측정하지 못한 아침·저녁 부분은 맑은 하늘 일사량의 비율로 채워 하루 값으로 환산했습니다.</p>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>최근 오류·재시작 기록</h2>
+          <span class="sub">측정기가 보낸 최근 20건</span>
+        </div>
+        <div class="card"><ul class="err-list" id="mErrors"><li class="m-empty">불러오는 중…</li></ul></div>
       </section>
     </div>
 
-    <div class="page-panel" id="modelPage" hidden>
-      <section>
-        <div class="section-head">
-          <h2>예측 모델 설명</h2>
-          <span class="sub">선형 회귀 · ECMWF Previous Runs</span>
+    <!-- ================= 작동 원리 ================= -->
+    <div id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+      <article class="doc">
+        <div class="doc-head">
+          <p class="eyebrow">HOW IT WORKS</p>
+          <h2 class="doc-title">이 사이트는 어떻게 만들어졌고, 어떻게 작동하나요?</h2>
+          <p class="doc-lead">이 사이트는 두 가지 일을 합니다. 첫째, 기상 예보로 우리 학교 태양광 발전기가 오늘부터 3일 동안 얼마나 전기를 만들지 <b>예측</b>합니다. 둘째, 학교에 설치한 작은 측정기로 실제 햇빛의 세기를 <b>측정</b>합니다. 이 탭에서는 두 시스템을 만든 과정과 작동 원리를 차례대로 설명합니다.</p>
+          <a class="repo-link" href="https://github.com/lxzard/resistor-solar" target="_blank" rel="noopener">
+            <div><b>GitHub 저장소 · lxzard/resistor-solar</b><span>학습 데이터, 모델 계수, 수집 프로그램, 웹사이트 코드, 자동 실행 설정이 모두 들어 있습니다.</span></div>
+            <span class="go">열기 ↗</span>
+          </a>
         </div>
-        <p class="model-intro">
-          날짜, ECMWF 일사량 예측값, ECMWF 2 m 평균기온 예측값을 이용해 하루 발전량을 예측합니다.
-          날짜의 계절성을 표현하기 위해 연중 일수는 사인·코사인으로 변환하고, 일사량과 기온의 상호작용도 함께 반영했습니다.
-        </p>
-      </section>
 
-      <section>
-        <div class="model-grid">
-          <article class="model-card">
-            <h3>1. 입력값 준비</h3>
-            <ul>
-              <li><b>doy</b>: 목표 날짜의 연중 일수 (1월 1일 = 1)</li>
-              <li><b>x</b>: 하루 일사량 예측값 (kWh/m²)</li>
-              <li><b>tmean</b>: 24시간 평균기온 예측값 (°C)</li>
-            </ul>
-          </article>
-          <article class="model-card">
-            <h3>2. 날짜의 계절성 변환</h3>
-            <p>날짜를 그대로 넣지 않고 1년 주기의 위치로 바꿉니다.</p>
-            <div class="formula">sin(2π × doy / 365.25), cos(2π × doy / 365.25)</div>
-          </article>
-        </div>
-      </section>
+        <nav class="toc" aria-label="목차">
+          <p class="toc-title">목차</p>
+          <ol>
+            <li><a href="#a-overview">전체 구조</a></li>
+            <li><a href="#a-history">예측 모델을 만든 과정</a></li>
+            <li><a href="#a-model">예측 모델의 작동 원리</a></li>
+            <li><a href="#a-server">예측을 매일 갱신하는 방법</a></li>
+            <li><a href="#a-meter">일사량 측정기의 원리</a></li>
+            <li><a href="#a-firmware">측정기의 동작 순서</a></li>
+            <li><a href="#a-power">전력과 설치</a></li>
+            <li><a href="#a-site">웹사이트</a></li>
+            <li><a href="#a-data">데이터가 저장되는 곳</a></li>
+            <li><a href="#a-limits">한계와 앞으로 할 일</a></li>
+          </ol>
+        </nav>
 
-      <section>
-        <div class="section-head">
-          <h2>계산식</h2>
-          <span class="sub">kWh 단위</span>
-        </div>
-        <div class="model-card">
-          <div class="formula">kwh = intercept + day_sin × sin(2π × doy / 365.25) + day_cos × cos(2π × doy / 365.25) + kwh_m2 × x + kwh_m2_x_tmean × x × tmean</div>
-          <p class="model-note">마지막 항은 일사량이 같아도 기온에 따라 발전량이 달라지는 효과를 반영합니다. 오차 범위의 하한은 0 kWh 아래로 내려가지 않도록 계산합니다.</p>
-        </div>
-      </section>
-
-      <section>
-        <div class="section-head">
-          <h2>리드타임별 계수</h2>
-          <span class="sub">예보 시점부터 목표일까지의 일수</span>
-        </div>
-        <div class="model-card model-table-wrap">
-          <table class="model-table">
-            <thead>
-              <tr><th>예측 시점</th><th>intercept</th><th>day_sin</th><th>day_cos</th><th>kwh_m2</th><th>kwh_m2_x_tmean</th><th>평균 오차</th></tr>
-            </thead>
+        <!-- 1 -->
+        <section id="a-overview">
+          <h3><span class="num">1</span>전체 구조</h3>
+          <p>데이터는 두 갈래로 흘러 하나의 데이터베이스(Firebase)에서 만납니다. 웹사이트는 이 데이터베이스를 실시간으로 지켜보다가 값이 바뀌면 바로 화면을 고칩니다.</p>
+          <div class="flow" role="img" aria-label="데이터 흐름: ECMWF 예보는 GitHub Actions의 수집 프로그램을 거쳐, 측정용 태양전지 값은 ESP32 측정기를 거쳐 하나의 Firebase 데이터베이스로 모이고, 웹사이트가 이를 읽습니다">
+            <div class="flow-cols">
+              <div class="flow-col">
+                <p class="flow-tag">발전량 예측</p>
+                <div class="flow-box"><b>ECMWF 기상 예보</b><span>Open-Meteo에서 제공</span></div>
+                <i class="flow-arrow down" aria-hidden="true"></i>
+                <div class="flow-box"><b>수집 프로그램</b><span>collector-v2.py · GitHub Actions</span></div>
+              </div>
+              <div class="flow-col">
+                <p class="flow-tag">일사량 측정</p>
+                <div class="flow-box"><b>측정용 태양전지</b><span>햇빛 → 전류</span></div>
+                <i class="flow-arrow down" aria-hidden="true"></i>
+                <div class="flow-box"><b>ESP32 측정기</b><span>측정 → Wi-Fi 전송</span></div>
+              </div>
+            </div>
+            <div class="flow-merge" aria-hidden="true"></div>
+            <div class="flow-box hl flow-center"><b>Firebase</b><span>실시간 데이터베이스 (하나)</span></div>
+            <i class="flow-arrow down" aria-hidden="true"></i>
+            <div class="flow-box flow-center"><b>이 웹사이트</b><span>값이 바뀌면 바로 화면 갱신</span></div>
+          </div>
+          <table class="tbl">
+            <thead><tr><th></th><th>발전량 예측</th><th>일사량 측정기</th></tr></thead>
             <tbody>
-              <tr><th>1일 전 예보</th><td>-76.759</td><td>-30.6383</td><td>40.2758</td><td>126.819</td><td>-1.15863</td><td>±59.5</td></tr>
-              <tr><th>2일 전 예보</th><td>-42.6106</td><td>-14.8019</td><td>20.3268</td><td>118.567</td><td>-1.16512</td><td>±73.0</td></tr>
-              <tr><th>3일 전 예보</th><td>3.05323</td><td>4.51132</td><td>8.40671</td><td>111.086</td><td>-1.1904</td><td>±85.0</td></tr>
+              <tr><th>무엇을</th><td>오늘·내일·모레의 하루 발전량(kWh)</td><td>지금 들어오는 햇빛의 세기</td></tr>
+              <tr><th>무엇으로</th><td>ECMWF 일사량·기온 예보 + 회귀 모델</td><td>작은 태양전지의 단락 전류 + 패널 온도</td></tr>
+              <tr><th>어디서 계산</th><td>GitHub Actions(깃허브가 빌려주는 컴퓨터)</td><td>ESP32 보드</td></tr>
+              <tr><th>얼마나 자주</th><td>하루 4번(6시간 간격)</td><td>1분마다 측정, 10분마다 전송</td></tr>
             </tbody>
           </table>
-          <p class="model-note">학습 기간: 2025-09-26 ~ 2026-10-23 · Orange 선형 회귀 · ECMWF Previous Runs lead 1/2/3</p>
-        </div>
-      </section>
+        </section>
+
+        <!-- 2 -->
+        <section id="a-history">
+          <h3><span class="num">2</span>예측 모델을 만든 과정</h3>
+
+          <h4>처음 모델과 그 문제</h4>
+          <p>처음에는 가장 가까운 기상청 관측소의 <b>실제 관측 일사량</b>과 학교 발전량 기록으로 선형 회귀 모델을 만들었습니다.</p>
+          <p class="formula">발전량(kWh) = 21.62 × 일사량(MJ/m²) + 70.04</p>
+          <p>관측값으로 만든 모델이라 지난 날의 발전량은 잘 설명했습니다. 하지만 미래를 예측하려면 관측값 자리에 <b>예보값</b>을 넣어야 합니다. 그런데 예보는 관측과 습관적으로 차이가 납니다. 예를 들어 2026년 11월 2일에는 340kWh를 예측했지만 실제 발전량은 약 174kWh로 절반 정도였습니다.</p>
+
+          <h4>생각을 바꾼 점: 예보로 직접 학습하기</h4>
+          <p>"예보 → 일사량 → 발전량"의 두 단계를 거치지 않고, <b>그때 나왔던 예보값과 실제 발전량을 바로 짝지어</b> 학습하기로 했습니다. 이렇게 하면 예보가 자주 틀리는 방식(예를 들어 흐린 날을 맑게 예보하는 경향)까지 모델이 함께 배웁니다.</p>
+          <p>이를 위해서는 과거의 특정 날짜에 대해 "1일 전·2일 전·3일 전에 나왔던 예보"가 필요합니다. Open-Meteo의 과거 예보 보관 서비스(Previous Runs API)를 이용해 학교 좌표(북위 37.46°, 동경 126.71°)의 예보를 약 1년 치(2025년 9월 26일~2026년 10월 23일) 받았습니다.</p>
+
+          <h4>어떤 예보를 쓸지 정하기</h4>
+          <p>처음에는 기상청 모델(KMA) 예보를 받았지만 보관 자료에 빈 곳이 많았습니다. 2026년 4월 12일 이후 자료가 비어 있었고, 일부 기간은 1·2·3일 전 예보가 똑같이 저장되어 있었습니다. 그래서 유럽중기예보센터(ECMWF)의 IFS 모델로 모든 날짜를 통일했습니다. ECMWF 자료는 빠진 날이 13일뿐이었습니다.</p>
+
+          <h4>데이터 다듬기</h4>
+          <ul>
+            <li>발전량이 비정상적으로 기록된 날(2026년 5월 1일)은 뺐습니다.</li>
+            <li>발전량이 10kWh 정도로 아주 낮은 날은 발전기를 꺼 둔 날로 보고 뺐습니다. 날씨 때문이 아니라 사람이 끈 날이 섞이면 모델이 잘못 배우기 때문입니다.</li>
+          </ul>
+
+          <h4>어떤 정보를 넣을지 실험하기</h4>
+          <p>Orange(데이터 분석 프로그램)로 선형 회귀를 돌리며 넣을 정보를 하나씩 바꿔 봤습니다.</p>
+          <table class="tbl">
+            <thead><tr><th>시험한 정보</th><th>결과</th></tr></thead>
+            <tbody>
+              <tr><td>하루 일사량 예보</td><td><b>사용.</b> 발전량을 가장 크게 좌우합니다.</td></tr>
+              <tr><td>계절(연중 날짜)</td><td><b>사용.</b> 같은 일사량이어도 계절에 따라 발전량이 다릅니다.</td></tr>
+              <tr><td>평균 기온 / 낮 기온</td><td>정확도(R²)가 0.773 / 0.772로 거의 같았습니다. 평균 기온을 골랐습니다.</td></tr>
+              <tr><td>일사량 × 평균 기온</td><td><b>사용.</b> 기온을 따로 넣는 대신 이 곱을 넣으니 1일 전 모델의 R²가 0.784로 가장 좋았습니다.</td></tr>
+              <tr><td>강수량</td><td>넣지 않는 쪽이 아주 조금 더 정확해 뺐습니다.</td></tr>
+              <tr><td>구름량</td><td>예보 값이 크게 들쭉날쭉해 넣지 않았습니다.</td></tr>
+              <tr><td>미세먼지(에어로졸) 예보</td><td>시험했지만 최종 모델에서는 뺐습니다.</td></tr>
+            </tbody>
+          </table>
+          <p>마지막으로 1일 전·2일 전·3일 전 예보로 <b>모델을 각각 따로</b> 만들되, 세 모델 모두 같은 정보를 쓰도록 맞췄습니다. 멀리 내다볼수록 예보가 덜 정확하기 때문에, 모델이 그만큼 일사량을 덜 믿도록 각자 계수를 정하게 한 것입니다.</p>
+          <div class="callout">
+            <b>R²(결정계수)란?</b> 발전량이 날마다 달라지는 정도 중 모델이 설명하는 비율입니다. 1이면 완벽하고 0이면 전혀 설명하지 못합니다. 1일 전 모델은 약 0.78, 3일 전 모델은 약 0.57입니다. 사흘 뒤 날씨는 그만큼 맞히기 어렵다는 뜻입니다.
+          </div>
+        </section>
+
+        <!-- 3 -->
+        <section id="a-model">
+          <h3><span class="num">3</span>예측 모델의 작동 원리</h3>
+          <p>최종 모델은 네 부분을 더하는 식입니다.</p>
+          <p class="formula">발전량 = 기본값 + 계절 보정 + a × 일사량 + b × (일사량 × 평균 기온)</p>
+          <ul>
+            <li><b>일사량(kWh/m²):</b> ECMWF가 예보한 시간별 햇빛 세기(W/m²)를 하루 동안 더한 값입니다. 1m² 땅에 하루 동안 들어오는 햇빛 에너지입니다. 1kWh/m²는 3.6MJ/m²입니다.</li>
+            <li><b>평균 기온(°C):</b> 0시~23시 예보 기온의 평균입니다.</li>
+            <li><b>계절 보정:</b> <code>sin(2π × 연중 날짜 / 365.25)</code>와 <code>cos(…)</code> 두 값에 각각 계수를 곱해 더합니다.</li>
+          </ul>
+
+          <h4>왜 사인과 코사인을 쓰나요?</h4>
+          <p>날짜를 그냥 1~365라는 숫자로 넣으면 12월 31일(365)과 1월 1일(1)이 아주 먼 날처럼 보입니다. 날짜를 1년에 한 바퀴 도는 원 위의 점으로 바꾸면 두 날이 바로 옆에 붙습니다. 그 점의 위치를 나타내는 두 좌표가 사인과 코사인입니다. 둘을 모두 넣으면 모델이 "계절 보정이 가장 큰 때와 가장 작은 때가 언제인지"를 데이터로부터 스스로 정할 수 있습니다.</p>
+          <p>계절 보정에는 일사량 숫자만으로는 드러나지 않는 효과가 담깁니다. 예를 들어 해의 높이에 따라 패널에 빛이 들어오는 각도가 달라지는 효과 같은 것입니다.</p>
+
+          <h4>왜 일사량 × 기온인가요?</h4>
+          <p>태양전지는 뜨거워질수록 전압이 떨어져 효율이 낮아집니다. 이 항의 계수가 음수(약 −1.16)인 것이 그 뜻입니다. 기온이 높으면 같은 햇빛에서 발전량이 조금 줄어듭니다. 그리고 그 손해는 햇빛이 강할수록 커지기 때문에 기온만 따로 넣지 않고 일사량과 곱해서 넣었습니다.</p>
+
+          <h4>직접 계산해 보기</h4>
+          <p>아래에서 값을 바꾸면 모델이 발전량을 어떻게 계산하는지 볼 수 있습니다. 막대는 네 부분이 각각 발전량에 얼마나 더하거나 빼는지 보여 줍니다.</p>
+          <div class="calc card">
+            <div class="calc-ctrl">
+              <div class="seg" role="radiogroup" aria-label="예보 시점">
+                <button role="radio" data-lead="1" aria-checked="true">1일 전 (오늘)</button>
+                <button role="radio" data-lead="2" aria-checked="false">2일 전 (내일)</button>
+                <button role="radio" data-lead="3" aria-checked="false">3일 전 (모레)</button>
+              </div>
+              <label class="ctl"><span>날짜</span><input type="date" id="cDate" class="date-in" /></label>
+              <label class="ctl"><span>하루 일사량 <b id="cXv">3.0</b> kWh/m² <small id="cXmj">(10.8 MJ/m²)</small></span>
+                <input type="range" id="cX" min="0" max="8" step="0.1" value="3" /></label>
+              <label class="ctl"><span>평균 기온 <b id="cTv">10</b> °C</span>
+                <input type="range" id="cT" min="-15" max="35" step="1" value="10" /></label>
+              <button class="btn" id="cFill" type="button">오늘 예보값 넣기</button>
+            </div>
+            <div class="calc-out">
+              <p class="stat-label">예측 발전량</p>
+              <p class="calc-big"><span id="cY">0.0</span><small>kWh</small> <span class="calc-pm" id="cPm"></span></p>
+              <div class="terms" id="cTerms"></div>
+              <p class="formula small" id="cEq"></p>
+            </div>
+          </div>
+          <table class="tbl coef">
+            <thead><tr><th>계수</th><th>1일 전</th><th>2일 전</th><th>3일 전</th></tr></thead>
+            <tbody id="cCoef"></tbody>
+          </table>
+          <p class="note">3일 전 모델로 갈수록 일사량 계수(a)가 작아지고 계절 보정이 약해집니다. 예보를 덜 믿고 평균에 가깝게 예측한다는 뜻입니다. 계산 결과가 0보다 작으면 0으로 표시합니다.</p>
+        </section>
+
+        <!-- 4 -->
+        <section id="a-server">
+          <h3><span class="num">4</span>예측을 매일 갱신하는 방법</h3>
+          <p>예측은 <b>GitHub Actions</b>로 자동 실행됩니다. GitHub Actions는 깃허브 저장소에 적어 둔 작업을 정해진 시각마다 깃허브의 컴퓨터가 대신 실행해 주는 기능입니다. 학교에 서버를 켜 둘 필요가 없습니다.</p>
+          <ol class="steps">
+            <li>정해진 시각이 되면 깃허브가 새 가상 컴퓨터(Ubuntu)를 준비하고, 저장소의 코드를 내려받아 Python 3.11과 필요한 라이브러리(requests, firebase-admin)를 설치합니다.</li>
+            <li>Firebase에 쓰기 위한 관리자 키를 저장소의 <b>비밀 값(Secret)</b>에서 꺼내 잠시 파일로 만듭니다. 키는 저장소 코드에 들어 있지 않아 다른 사람에게 보이지 않습니다.</li>
+            <li><code>collector-v2.py</code>가 Open-Meteo에서 학교 좌표의 ECMWF 시간별 일사량·기온 예보를 3일 치 받습니다.</li>
+            <li>날짜별로 일사량을 더하고 기온을 평균합니다. 빠진 시간이 조금 있으면 앞뒤 시간으로 채우고(보간), 몇 시간을 채웠는지도 기록합니다. 빠진 시간이 너무 많으면 그날은 계산하지 않습니다.</li>
+            <li>오늘·내일·모레를 각각 1일 전·2일 전·3일 전 모델(<code>model_coefficients.json</code>)로 계산해 Firebase에 올립니다. 계산하지 못한 날은 웹사이트에 "데이터 없음"으로 보입니다.</li>
+            <li>작업이 끝나면 가상 컴퓨터는 사라집니다. 그래서 수집 프로그램은 파일을 남기지 않고 결과를 모두 Firebase에만 저장합니다.</li>
+          </ol>
+          <h4>언제 실행되나요?</h4>
+          <p>실행 시각은 <code>.github/workflows/run-solar-collector.yml</code>에 <code>30 18,0,6,12 * * *</code>로 적혀 있습니다. GitHub Actions는 세계 표준시(UTC)를 쓰므로 한국 시각으로는 <b>03:30·09:30·15:30·21:30</b>, 하루 4번입니다. ECMWF는 6시간마다 새 예보를 만들고 공개까지 몇 시간이 걸리므로, 새 예보가 공개된 뒤에 맞춰 실행하는 것입니다.</p>
+          <p>깃허브 사용자가 많은 시간에는 예약 작업이 몇 분에서 수십 분 늦게 시작될 수 있습니다. 급할 때는 저장소의 Actions 메뉴에서 직접 실행(Run workflow)할 수도 있습니다. 26시간 넘게 예측이 갱신되지 않으면 예측 탭 위쪽에 경고가 뜹니다.</p>
+          <h4>같은 날 여러 번 계산해도 기록이 섞이지 않게</h4>
+          <p>"지금 보여 줄 예측"은 실행할 때마다 덮어씁니다. 반면 <b>기록용 예측</b>(그래프의 지난 기록, 정확도 평가용 기록)은 그 날짜에 처음 계산된 값만 남기고 다시 덮어쓰지 않습니다. 하루 4번 실행해도 기록은 하나만 남고, 나중에 실제 발전량과 비교할 때 기준이 흔들리지 않습니다. 그래프용 기록은 30일이 지나면 자동으로 지웁니다.</p>
+        </section>
+
+        <!-- 5 -->
+        <section id="a-meter">
+          <h3><span class="num">5</span>일사량 측정기의 원리</h3>
+          <p>일사량을 정확히 재는 장비(일사계)는 비쌉니다. 그래서 <b>작은 태양전지를 일사계처럼</b> 쓰기로 했습니다. 125×125mm, 5V 400mA짜리 패널 한 장을 측정 전용으로 씁니다.</p>
+
+          <h4>단락 전류는 햇빛에 정비례합니다</h4>
+          <p>태양전지의 +극과 −극을 거의 저항 없이 바로 이으면(단락) 흐르는 전류를 <b>단락 전류</b>라고 합니다. 단락 전류는 햇빛이 두 배가 되면 거의 정확히 두 배가 됩니다. 그래서 단락 전류를 재면 햇빛의 세기를 알 수 있습니다.</p>
+          <p>전류는 INA219라는 센서로 잽니다. INA219 안에는 0.1Ω짜리 아주 작은 저항(션트 저항)이 있습니다. 패널 전류가 이 저항을 지나며 만드는 아주 작은 전압을 재서 <code>전류 = 전압 ÷ 0.1Ω</code>으로 계산합니다. 한낮에 약 440mA가 흐르면 전압은 약 44mV입니다. INA219의 측정 범위를 ±80mV로 좁히고 128번씩 평균을 내도록 설정해 작은 전압을 정밀하게 잽니다.</p>
+
+          <h4>처음 달았던 10Ω 저항을 뺀 이유</h4>
+          <p>처음 회로에는 패널에 10Ω 저항이 연결되어 있었습니다. 저항을 달면 패널 양 끝에 전압이 생겨 더 이상 단락 상태가 아니게 됩니다. 전압이 패널이 낼 수 있는 한계에 가까워지면 햇빛이 강해져도 전류가 덜 늘어나 정비례 관계가 무너집니다.</p>
+          <p>아래 그래프에서 저항을 바꿔 보세요. 이 패널에서 10Ω은 평소에는 차이가 1% 안쪽으로 작지만, 패널이 뜨거운 여름 한낮에는 몇 % 작게 나옵니다. 저항이 더 크면 강한 햇빛에서 전류가 거의 늘지 않습니다. INA219의 0.1Ω만 남기면 이런 오차가 생기지 않습니다.</p>
+          <div class="card ivbox">
+            <div class="calc-ctrl row-ctrl">
+              <div class="seg" role="radiogroup" aria-label="패널에 연결한 저항">
+                <button role="radio" data-r="0.1" aria-checked="true">0.1Ω (지금)</button>
+                <button role="radio" data-r="10" aria-checked="false">10Ω</button>
+                <button role="radio" data-r="15" aria-checked="false">15Ω</button>
+                <button role="radio" data-r="20" aria-checked="false">20Ω</button>
+              </div>
+              <label class="chk"><input type="checkbox" id="ivHot" /> 여름 한낮 (패널 60°C)</label>
+            </div>
+            <div class="chart-wrap iv-wrap"><canvas id="ivChart" aria-label="일사량에 따른 측정 전류 그래프"></canvas></div>
+            <p class="iv-read" id="ivRead"></p>
+            <p class="note">예시 패널(단락 전류 440mA, 개방 전압 6V)로 계산한 그래프입니다. 실제 패널과는 숫자가 조금 다를 수 있습니다. 패널이 뜨거워지면 전압이 낮아져 저항이 있을 때 휘어짐이 더 일찍 시작됩니다.</p>
+          </div>
+
+          <h4>온도 보정</h4>
+          <p>단락 전류는 패널 온도가 1°C 오를 때마다 약 0.05%씩 늘어납니다. 여름 한낮에 패널이 60°C까지 오르면 25°C일 때보다 약 2% 크게 나옵니다. 그래서 방수형 DS18B20 온도 센서를 패널 뒷면에 붙여 함께 기록하고, 일사량을 계산할 때 이 차이를 빼 줍니다.</p>
+
+          <h4>전류를 일사량(W/m²)으로 바꾸기: 보정</h4>
+          <p>패널 사양서의 숫자는 실제와 10~20% 다를 수 있습니다. 그래서 설치한 뒤 <b>맑은 날 정오 무렵</b>, 패널에 그림자가 없을 때 잰 전류를 같은 시간 기상청 관측소의 일사량과 비교합니다. 그 비율(보정 계수)을 며칠 동안 구해 평균을 냅니다. 측정용 패널은 수평으로 놓습니다. 그래야 수평면 기준인 기상청 관측값·ECMWF 예보와 바로 비교할 수 있습니다.</p>
+          <p class="formula">일사량(W/m²) = (전류 − 어두울 때 전류) ÷ (1 + 0.0005 × (패널 온도 − 25)) ÷ 보정 계수</p>
+          <p>지금은 2026년 11월 29일 정오의 한 번 측정과 맑은 하늘 모델로 구한 <b>임시 보정 계수(0.42)</b>를 쓰고 있습니다. 아크릴 덮개와 패널 유리는 해가 낮을수록 빛을 더 많이 반사하므로, 태양고도에 따른 손실(고도 31°에서 약 12%, 60°에서 약 2%)도 함께 보정합니다. 더 오래 측정해 구한 값이 나오면 보정 계수를 바꿀 예정입니다.</p>
+        </section>
+
+        <!-- 6 -->
+        <section id="a-firmware">
+          <h3><span class="num">6</span>측정기의 동작 순서</h3>
+          <p>측정기의 두뇌는 ESP32 보드입니다. 배터리로 오래 버티기 위해 대부분의 시간을 <b>딥슬립</b>(거의 전기를 쓰지 않는 깊은 잠)으로 보내고, 필요할 때만 잠깐 깨어납니다.</p>
+          <ol class="steps">
+            <li><b>1분마다 깨어나 5초 동안 측정합니다.</b> 0.5초 간격으로 전류·전압·온도를 10번 재고 평균을 냅니다. 매 분 05초쯤 깨어나도록 시계에 맞춰 두었습니다.</li>
+            <li><b>1분 평균을 RTC 메모리에 쌓습니다.</b> RTC 메모리는 딥슬립 중에도 내용이 지워지지 않는 작은 메모리입니다.</li>
+            <li><b>10분 구간(00·10·20…분)이 끝나면 전송합니다.</b> 10분 평균 전류, 1분 평균의 최소·최대, 패널 온도를 Firebase에 올립니다.</li>
+            <li><b>전송에 실패하면 플래시 메모리에 보관합니다.</b> 플래시는 전원이 꺼져도 남는 저장 공간입니다. 다음 전송 때 함께 보내고, 성공하면 지웁니다. 하루 치(144개)까지 보관합니다.</li>
+            <li><b>해가 지면 쉽니다.</b> 해가 지평선 아래 6°보다 낮아지면 측정을 멈춥니다. 1시간마다 깨어나 상태와 온도만 보냅니다. 해 뜨는 시각을 미리 계산해 두었다가 그때 다시 측정을 시작합니다.</li>
+          </ol>
+
+          <h4>Wi-Fi 연결</h4>
+          <p>학교에는 이름이 다른 Wi-Fi가 여럿 있지만 비밀번호는 같습니다. 측정기는 주변 Wi-Fi 중 <b>신호가 가장 센 곳</b>에 연결하고, 성공한 공유기의 고유 주소(BSSID)와 채널을 기억합니다. 다음부터는 주변을 검색하지 않고 바로 그곳에 연결해 시간과 전기를 아낍니다. 연결에 실패할 때만 다시 검색합니다.</p>
+
+          <h4>시계 맞추기</h4>
+          <p>측정값에는 정확한 시각이 필요합니다. 측정기는 Wi-Fi에 연결될 때마다 인터넷 시간 서버(NTP)로 시계를 맞춥니다. 전원을 막 넣어 시계를 아직 모를 때는 측정값을 저장하지 않고, 시계를 맞춘 뒤부터 기록합니다.</p>
+
+          <h4>문제가 생겼을 때</h4>
+          <p>재시작 이유(전원 투입, 전압 부족 등), Wi-Fi·로그인·업로드 실패, 센서 고장과 복구를 플래시에 기록했다가 Firebase에 함께 올립니다. 같은 오류가 반복되면 기록을 새로 만들지 않고 횟수만 늘립니다. 측정기 탭의 "최근 오류·재시작 기록"이 이 내용입니다.</p>
+        </section>
+
+        <!-- 7 -->
+        <section id="a-power">
+          <h3><span class="num">7</span>전력과 설치</h3>
+          <h4>전원 구성</h4>
+          <p>측정용과 같은 패널 두 장(구동용)이 충전 모듈에 연결되어 18650 리튬 배터리(2200mAh)를 충전합니다. 충전 모듈은 패널에서 가장 많은 전력을 뽑아내는 MPPT 방식이고, 배터리 전압을 높여 측정기에 전원을 줍니다.</p>
+          <h4>전기를 아끼는 방법</h4>
+          <ul>
+            <li>대부분의 시간을 딥슬립으로 보내고, 깨어 있을 때도 CPU 속도를 낮춥니다(80MHz).</li>
+            <li>잠자는 동안 INA219 센서도 절전 모드로 둡니다.</li>
+            <li>Wi-Fi는 10분에 한 번, 전송할 때만 켭니다. 기억한 공유기로 바로 연결하고, 로그인 정보도 1시간 동안 재사용합니다.</li>
+            <li>밤에는 측정과 10분 단위 전송을 쉽니다. 겨울에는 하루 약 13시간입니다.</li>
+          </ul>
+          <p>햇빛이 전혀 없을 때도 약 4~9일 버티는 것으로 계산했습니다. 겨울 맑은 날 하루면 거의 완충됩니다. 정확한 값은 부품 상태와 기온에 따라 달라집니다.</p>
+          <h4>설치할 때 주의할 점</h4>
+          <ul>
+            <li><b>그늘:</b> 오전 9시~오후 3시에 건물·나무 그림자가 지지 않는 곳에 설치합니다. 그늘이 지면 실제보다 낮게 측정됩니다.</li>
+            <li><b>겨울 추위:</b> 리튬 배터리는 0°C 아래에서 충전하면 망가질 수 있는데, 충전 모듈에는 온도에 따라 충전을 멈추는 기능이 없습니다. 배터리는 실내에 두거나, 단열 상자에 물병과 함께 넣어 0°C 아래로 잘 내려가지 않게 합니다.</li>
+            <li><b>배선:</b> 바람과 온도 변화로 접촉이 헐거워지지 않게 단단히 고정합니다. 접촉이 나쁘면 온도가 85°C처럼 엉뚱하게 읽힐 수 있습니다(측정기는 이런 값을 자동으로 버립니다).</li>
+          </ul>
+        </section>
+
+        <!-- 8 -->
+        <section id="a-site">
+          <h3><span class="num">8</span>웹사이트</h3>
+          <p>이 웹사이트는 HTML 파일 하나로 되어 있습니다. Firebase의 실시간 기능을 써서 데이터가 바뀌면 새로고침 없이 바로 화면이 바뀝니다.</p>
+          <ul>
+            <li><b>발전량 예측 탭:</b> 오늘 예상 발전량을 크게 보여 주고, 3일 예측 카드와 그래프를 그립니다. 그래프에서 지난 기록은 실선, 예측은 점선입니다. 회색 띠는 모델의 평균 오차 범위(1일 전 ±59.5, 2일 전 ±73, 3일 전 ±85kWh)입니다.</li>
+            <li><b>데이터가 없을 때:</b> 예보를 못 받은 날은 숫자를 지어내지 않고 "데이터 없음"으로 표시합니다.</li>
+            <li><b>측정기 탭:</b> 최근 측정값, 하루 기록 그래프, 회로도로 그린 연결 상태, 다음 전송까지 남은 시간, 오류 기록을 보여 줍니다.</li>
+            <li><b>화면:</b> 기기의 다크 모드 설정을 따라 색이 자동으로 바뀌고, 휴대폰에서도 보기 좋게 배치가 바뀝니다. 주소 끝에 <code>#meter</code>나 <code>#about</code>을 붙이면 해당 탭으로 바로 열립니다.</li>
+          </ul>
+        </section>
+
+        <!-- 9 -->
+        <section id="a-data">
+          <h3><span class="num">9</span>데이터가 저장되는 곳</h3>
+          <p>Firebase 실시간 데이터베이스 안의 위치(경로)와 내용입니다. 학교에서 데이터를 관리하거나 분석할 때 참고하세요.</p>
+          <table class="tbl paths">
+            <thead><tr><th>경로</th><th>내용</th><th>누가 쓰나요</th></tr></thead>
+            <tbody>
+              <tr><td><code>v2/latest</code></td><td>지금 보여 줄 오늘·내일·모레 예측. 실행할 때마다 덮어씀</td><td>수집 프로그램</td></tr>
+              <tr><td><code>v2/history/날짜</code></td><td>그래프의 지난 기록(그날 처음 계산된 1일 전 예측). 30일 보관</td><td>수집 프로그램</td></tr>
+              <tr><td><code>v2/forecast_log/날짜</code></td><td>날짜마다 1·2·3일 전 예측을 하나씩 보관. 정확도 평가용</td><td>수집 프로그램</td></tr>
+              <tr><td><code>measured/log/날짜/시각</code></td><td>낮 10분 평균 측정값(전류, 최소·최대, 온도)</td><td>측정기</td></tr>
+              <tr><td><code>measured/night/날짜/시각</code></td><td>밤 1시간 간격 온도</td><td>측정기</td></tr>
+              <tr><td><code>measured/latest</code></td><td>가장 최근 10분 측정값</td><td>측정기</td></tr>
+              <tr><td><code>measured/status</code></td><td>측정기 상태(마지막 전송, Wi-Fi, 센서, 재시작·오류 기록)</td><td>측정기</td></tr>
+            </tbody>
+          </table>
+          <p>데이터베이스 규칙에서 측정기는 자기 계정으로 로그인해야만 <code>measured</code>에 쓸 수 있게 했습니다. 수집 프로그램은 GitHub Secret에 보관한 관리자 키로 씁니다. 웹사이트는 읽기만 합니다.</p>
+        </section>
+
+        <!-- 10 -->
+        <section id="a-limits">
+          <h3><span class="num">10</span>한계와 앞으로 할 일</h3>
+          <ul>
+            <li><b>예보가 틀리면 예측도 틀립니다.</b> 모델은 예보의 평균적인 오차는 배웠지만, 갑자기 생긴 구름이나 짙은 미세먼지는 맞히기 어렵습니다. ECMWF 예보는 대기 중 먼지의 양을 실시간 값이 아닌 달마다의 평균으로 계산합니다.</li>
+            <li><b>멀리 볼수록 덜 정확합니다.</b> 3일 전 예측은 참고용으로 보는 것이 좋습니다.</li>
+            <li><b>측정기 보정 계수는 아직 임시값입니다.</b> 맑은 날 기상청 일사량과 여러 번 비교해 확정하면 측정 일사량과 "측정 기반 실제 발전량"이 더 정확해집니다.</li>
+            <li><b>앞으로 할 수 있는 일:</b> 정확도 평가용 기록(<code>forecast_log</code>)과 실제 발전량을 비교하면 모델이 실제로 얼마나 맞는지 확인할 수 있습니다. 측정기의 실제 일사량이 쌓이면 예보 대신 측정값으로 "오늘 실제로 얼마나 발전했을지"를 추정하거나, 예보의 오차를 바로잡는 데 쓸 수 있습니다.</li>
+          </ul>
+          <h4>코드와 자료</h4>
+          <p>모든 코드와 학습 자료는 GitHub 저장소 <a href="https://github.com/lxzard/resistor-solar" target="_blank" rel="noopener">lxzard/resistor-solar</a>에 있습니다.</p>
+          <table class="tbl paths">
+            <thead><tr><th>파일</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td><code>data/forecast_archive_ecmwf_ifs.csv</code></td><td>학습에 쓴 과거 1·2·3일 전 일사량 예보</td></tr>
+              <tr><td><code>data/weather_archive_ecmwf_ifs.csv</code></td><td>학습에 쓴 과거 1·2·3일 전 기온 등 예보</td></tr>
+              <tr><td><code>data/sincoscal.py</code></td><td>날짜를 계절 값(사인·코사인)으로 바꾸는 계산</td></tr>
+              <tr><td><code>model_coefficients.json</code></td><td>1·2·3일 전 모델의 계수와 평균 오차</td></tr>
+              <tr><td><code>collector-v2.py</code></td><td>예보를 받아 예측하고 Firebase에 올리는 수집 프로그램</td></tr>
+              <tr><td><code>.github/workflows/run-solar-collector.yml</code></td><td>수집 프로그램을 하루 4번 자동 실행하는 설정</td></tr>
+              <tr><td><code>index.html</code></td><td>이 웹사이트</td></tr>
+            </tbody>
+          </table>
+          <h4>사용한 도구와 자료</h4>
+          <p class="note">기상 예보: ECMWF IFS (Open-Meteo.com 제공, CC BY 4.0) · 데이터베이스: Google Firebase Realtime Database · 모델 학습: Orange · 자동 실행: GitHub Actions, Python · 측정기: ESP32(Arduino), INA219, DS18B20 · 그래프: Chart.js</p>
+        </section>
+      </article>
     </div>
 
     <footer>
       <span>일사량 예보: ECMWF IFS · <a href="https://open-meteo.com/" style="color:inherit">Weather data by Open-Meteo.com</a> (CC BY 4.0)</span>
-      <span>예측값은 실제 발전량과 다를 수 있습니다.</span>
+      <span>예측값은 실제 발전량과 다를 수 있습니다. · <a href="https://github.com/lxzard/resistor-solar" target="_blank" rel="noopener" style="color:inherit">GitHub</a></span>
     </footer>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { getDatabase, ref, onValue, get, query, orderByKey, limitToLast } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
     /* =========================================================
        설정
@@ -377,9 +943,31 @@
     const firebaseConfig = {
       databaseURL: "https://resistor-solar-default-rtdb.asia-southeast1.firebasedatabase.app/",
     };
-    const DB_PATH = "v2";                        // collector.py 의 DB_ROOT 와 같아야 함
-    const STALE_HOURS = 26;                      // 수집은 매일 04:00 → 26시간 넘게 갱신 없으면 경고
-    const DEFAULT_MAE = { 1: 63.8, 2: 75.7, 3: 77.6 }; // Firebase에 mae_kwh가 없을 때 쓰는 모델 검증 오차(kWh)
+    const DB_PATH = "v2";                        // collector-v2.py 의 DB_ROOT 와 같아야 함
+    const STALE_HOURS = 26;                      // 수집은 GitHub Actions로 하루 4번 → 26시간 넘게 갱신 없으면 경고
+    const DEFAULT_MAE = { 1: 59.5, 2: 73.0, 3: 85.0 }; // Firebase에 mae_kwh가 없을 때 쓰는 모델 검증 오차(kWh)
+    // 일사량 측정기 (ESP32 → measured/)
+    const METER = {
+      PATH: "measured",
+      DAY_INTERVAL_MIN: 10,     // 낮 전송 간격 (측정기 코드와 같게)
+      NIGHT_INTERVAL_MIN: 60,   // 밤 상태 전송 간격 (NIGHT_STATUS_MIN)
+      // ▼ 보정 계수(mA per W/m², 빛이 수직으로 들어올 때 기준). ※ 임시값: 2026-11-29 정오 1회 측정 + 맑은 하늘 모델로 구함 (±4%)
+      //   오래 측정해 기상청 일사량과 비교한 값이 나오면 이 숫자만 바꾸면 됨. null 이면 일사량을 표시하지 않음
+      IRR_K: 0.42,
+      // 태양고도(°)별 각도 손실 보정 f: 아크릴 덮개 + 패널 유리 반사 (맑은 날 직달광·산란광 비율 기준)
+      ANGLE_F: [[0, 0.89], [3, 0.57], [5, 0.51], [8, 0.52], [10, 0.55], [15, 0.655], [20, 0.75], [25, 0.825],
+                [30, 0.877], [35, 0.913], [40, 0.938], [50, 0.966], [60, 0.98], [70, 0.986], [90, 0.988]],
+      MIN_COVERAGE: 0.9,        // 하루 일사량을 쓰려면 맑은 날 기준 일사량의 이 비율 이상을 측정한 날이어야 함
+      DAYS: 35,                 // 불러올 최근 측정 일수
+      OFFSET_MA: 0,             // 패널을 완전히 가렸을 때 나오는 전류(mA). 측정값에서 뺌
+      TEMP_COEF: 0.0005,        // 단락 전류 온도 계수 (+0.05 %/°C)
+      // 다음 전송 시각 계산용 (측정기 코드의 SITE_LAT / SITE_LON / NIGHT_SUN_ELEV 와 같게)
+      LAT: 37.461653631314825,
+      LON: 126.71344567084134,
+      NIGHT_SUN_ELEV: -6.0,
+    };
+    // 측정 일사량 → 실제 발전량 추정식 (처음 만든 모델: 관측 일사량 MJ/m² 기반). 행정실 데이터로 학교 전용 식을 만들면 바꿀 것
+    const ACTUAL_MODEL = { slope: 21.62, intercept: 70.04 };   // 발전량(kWh) = slope × 일사량(MJ/m²) + intercept
     const SLOTS = [
       { key: "d1", lead: 1, offset: 0, label: "오늘" },
       { key: "d2", lead: 2, offset: 1, label: "내일" },
@@ -390,26 +978,6 @@
        Helpers
        ========================================================= */
     const $ = (id) => document.getElementById(id);
-    const pagePanels = { dashboard: $("dashboardPage"), model: $("modelPage") };
-    const pageTabs = [...document.querySelectorAll(".page-tab")];
-    function showPage(page) {
-      const selected = pagePanels[page] ? page : "dashboard";
-      for (const [key, panel] of Object.entries(pagePanels)) panel.hidden = key !== selected;
-      for (const tab of pageTabs) {
-        const isSelected = tab.dataset.page === selected;
-        tab.setAttribute("aria-selected", String(isSelected));
-        tab.tabIndex = isSelected ? 0 : -1;
-      }
-    }
-    pageTabs.forEach((tab) => tab.addEventListener("click", () => showPage(tab.dataset.page)));
-    pageTabs.forEach((tab) => tab.addEventListener("keydown", (event) => {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      event.preventDefault();
-      const current = pageTabs.indexOf(tab);
-      const next = pageTabs[(current + (event.key === "ArrowRight" ? 1 : -1) + pageTabs.length) % pageTabs.length];
-      showPage(next.dataset.page);
-      next.focus();
-    }));
     const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
     const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
     const ok = (v) => Number.isFinite(num(v));
@@ -467,7 +1035,7 @@
       if (stale) {
         const when = latest?.updated_at ? latest.updated_at.slice(0, 16) : "기록 없음";
         const ago = Number.isFinite(hours) ? ` (${Math.floor(hours / 24) >= 1 ? Math.floor(hours / 24) + "일 " : ""}${Math.floor(hours % 24)}시간 전)` : "";
-        setNotice("stale", `<b>예측이 갱신되지 않았습니다.</b><small>마지막 갱신: ${esc(when)}${ago}. 수집 서버 상태를 확인해 주세요.</small>`);
+        setNotice("stale", `<b>예측이 갱신되지 않았습니다.</b><small>마지막 갱신: ${esc(when)}${ago}. GitHub 저장소의 Actions 실행 기록을 확인해 주세요.</small>`);
       } else {
         setNotice("stale", "");
       }
@@ -584,6 +1152,7 @@
     const themeColors = () => ({
       ink: cssVar("--ink"), bg: cssVar("--bg"), ink3: cssVar("--ink-3"), line: cssVar("--line"),
       grid: cssVar("--grid"), fill: cssVar("--fill"), band: cssVar("--band"), miss: cssVar("--miss"),
+      temp: cssVar("--temp"),
     });
 
     // 데이터 없는 날짜에 옅은 배경 + "데이터 없음" 표시
@@ -653,8 +1222,9 @@
       const lo = labels.map((d) => (fc.has(d) ? Math.max(0, num(fc.get(d).power_kwh) - fc.get(d).mae) : null));
       const hi = labels.map((d) => (fc.has(d) ? num(fc.get(d).power_kwh) + fc.get(d).mae : null));
       const missData = labels.map((d) => (missing.has(d) ? 0 : null));   // 툴팁에 "데이터 없음"을 띄우기 위한 보이지 않는 점
+      const actData = labels.map((d) => { const m = measuredDays.get(d); return d <= today && m && m.coverage >= METER.MIN_COVERAGE ? actualKwh(m.kwh) : null; });
 
-      return { labels, missing, histData, fcData, lo, hi, missData };
+      return { labels, missing, histData, fcData, lo, hi, missData, actData };
     }
 
     function datasets(d, c) {
@@ -674,6 +1244,8 @@
           pointBackgroundColor: c.bg, pointBorderColor: c.ink, pointBorderWidth: 2, pointHoverRadius: 6, spanGaps: false, order: 1,
         },
         { id: "miss", label: "데이터 없음", data: d.missData, showLine: false, pointRadius: 0, pointHoverRadius: 0, pointHitRadius: 0, order: 5 },
+        { id: "act", label: "측정 기반", data: d.actData, showLine: false, pointRadius: 5, pointHoverRadius: 7,
+          pointBackgroundColor: c.temp, pointBorderColor: c.bg, pointBorderWidth: 1.5, order: 0 },
       ];
     }
     // 앞뒤가 모두 비어 있는 외톨이 점은 선이 안 그려지므로 점으로 표시
@@ -723,6 +1295,7 @@
                   const date = view.labels[item.dataIndex];
                   if (id === "miss") return "데이터 없음";
                   if (id === "fc") return `예측  ${fmt(item.parsed.y)} kWh (±${fmt(view.fc.get(date).mae, 0)})`;
+                  if (id === "act") { const m = measuredDays.get(date); return `측정 기반 ${fmt(item.parsed.y)} kWh (실측 ${fmt(m.kwh, 2)} kWh/m² · 측정률 ${fmt(m.coverage * 100, 0)}%)`; }
                   return `${item.dataset.label}  ${fmt(item.parsed.y)} kWh`;
                 },
               },
@@ -755,6 +1328,792 @@
       o.scales.x.border = { color: c.line }; o.scales.x.ticks.color = c.ink3;
       o.scales.y.grid = { color: c.grid }; o.scales.y.ticks.color = c.ink3; o.scales.y.title.color = c.ink3;
     }
+
+
+    /* =========================================================
+       일사량 측정기 탭
+       ========================================================= */
+    let dbi = null;
+    let meterStarted = false;
+    let mChart = null;
+    let dayUnsubs = [];
+    const meter = { status: undefined, latest: undefined, log: undefined, night: undefined, date: todayKST() };
+    const meterNotices = {};
+    function setMeterNotice(key, html) {
+      if (html) meterNotices[key] = html; else delete meterNotices[key];
+      $("meterNotices").innerHTML = Object.values(meterNotices).map((h) => `<div class="notice">${h}</div>`).join("");
+    }
+
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const kstHours = (sec) => ((((sec + 9 * 3600) % 86400) + 86400) % 86400) / 3600;   // epoch초 → 한국시간 0~24
+    const hhmm = (h) => { const m = Math.round(h * 60); return `${pad2(Math.floor(m / 60) % 24)}:${pad2(m % 60)}`; };
+    const kstDateOf = (sec) => new Date((sec + 9 * 3600) * 1000).toISOString().slice(0, 10);
+    function agoText(ms) {
+      const m = Math.max(0, Math.floor(ms / 60000));
+      if (m < 1) return "방금";
+      if (m < 60) return `${m}분 전`;
+      if (m < 1440) return `${Math.floor(m / 60)}시간 ${m % 60}분 전`;
+      return `${Math.floor(m / 1440)}일 전`;
+    }
+    // 단락 전류(mA) + 패널 온도 → 추정 일사량(W/m²). 보정 전이면 NaN
+    function angleF(elev) {
+      const T = METER.ANGLE_F;
+      if (!(elev > 0)) return T[0][1];
+      for (let k = 1; k < T.length; k++) {
+        if (elev <= T[k][0]) { const [x0, y0] = T[k - 1], [x1, y1] = T[k]; return y0 + ((y1 - y0) * (elev - x0)) / (x1 - x0); }
+      }
+      return T[T.length - 1][1];
+    }
+    // 단락 전류(mA) + 패널 온도 + 측정 시각(epoch초) → 추정 일사량(W/m²). 보정 계수가 없으면 NaN
+    function irradiance(i, t, sec) {
+      if (!ok(METER.IRR_K) || !ok(i)) return NaN;
+      const corr = 1 + METER.TEMP_COEF * ((ok(t) ? num(t) : 25) - 25);
+      const f = ok(sec) ? angleF(sunElev(num(sec))) : 1;
+      return Math.max(0, (num(i) - METER.OFFSET_MA) / corr / num(METER.IRR_K) / f);
+    }
+    // 맑은 하늘 일사량(Haurwitz, W/m²): 하루 중 측정하지 못한 부분의 비중을 가늠하는 데만 씀
+    const clearSky = (elev) => (elev > 0 ? 1098 * Math.sin((elev * Math.PI) / 180) * Math.exp(-0.057 / Math.sin((elev * Math.PI) / 180)) : 0);
+
+    // 하루 측정 기록 → 일사량 합계(kWh/m²)와 측정률. 측정률 = 측정한 구간의 맑은 하늘 일사량 / 하루 전체
+    function dailyIrr(logObj, date) {
+      const recs = Object.values(logObj || {}).filter((r) => r && ok(r.t) && ok(r.i_ma));
+      if (!ok(METER.IRR_K) || !isDate(date)) return null;
+      const d0 = toUTC(date) / 1000 - 9 * 3600;                 // 그날 0시(한국 시간)
+      let total = 0;
+      for (let t = d0; t < d0 + 86400; t += 600) total += clearSky(sunElev(t + 300));
+      let wh = 0, covered = 0;
+      for (const r of recs) {
+        const mid = num(r.t) + 300;
+        const frac = Math.min(1, (ok(r.n) ? num(r.n) : 10) / 10);   // 10분 중 측정한 분의 비율
+        wh += (irradiance(r.i_ma, r.t_c, mid) / 6) * frac;
+        covered += clearSky(sunElev(mid)) * frac;
+      }
+      if (!recs.length || total <= 0) return { kwh: 0, measured: 0, coverage: 0, n: 0 };
+      const coverage = Math.min(1, covered / total);
+      return { measured: wh / 1000, coverage, kwh: coverage > 0 ? wh / 1000 / coverage : 0, n: recs.length };
+    }
+
+    const RESET_KO = {
+      POWERON: "전원 켜짐", BROWNOUT: "전압 부족", PANIC: "프로그램 오류", INT_WDT: "응답 없음(감시 타이머)",
+      TASK_WDT: "응답 없음(감시 타이머)", WDT: "응답 없음(감시 타이머)", SOFTWARE: "소프트웨어 재시작",
+      EXT_RESET: "리셋 버튼", SDIO: "SDIO", UNKNOWN: "알 수 없음",
+    };
+    const CAT_KO = { wifi: "Wi-Fi", auth: "로그인", upload: "업로드", sensor: "센서", reset: "재시작", config: "설정" };
+    function wifiQuality(r) {
+      if (!ok(r)) return "";
+      r = num(r);
+      return r >= -60 ? "좋음" : r >= -70 ? "보통" : r >= -80 ? "약함" : "매우 약함";
+    }
+
+    function deviceHealth(st) {
+      const t = ok(st?.last_upload_epoch) ? num(st.last_upload_epoch) * 1000 : parseKST(st?.last_upload)?.getTime();
+      if (!t) return { cls: "", label: "기록 없음", t: null };
+      const ageMin = (Date.now() - t) / 60000;
+      const every = st.mode === "night" ? METER.NIGHT_INTERVAL_MIN : METER.DAY_INTERVAL_MIN;
+      if (ageMin <= every * 2 + 5) return { cls: "ok", label: "정상", t };
+      if (ageMin <= 6 * 60) return { cls: "warn", label: "전송 지연", t };
+      return { cls: "warn", label: "응답 없음", t };
+    }
+
+
+    /* ---------- 측정기 상태 회로도 ---------- */
+    const ST_KO = { ok: "정상", caution: "주의", bad: "오류", unknown: "확인 불가" };
+
+    function diagramStates() {
+      const st = meter.status, lt = meter.latest;
+      const all = (sub) => Object.fromEntries(["panel", "ina", "ds", "esp", "power", "wifi", "server"].map((k) => [k, { cls: "unknown", sub }]));
+      if (st === undefined) return all("확인 중");
+      if (!st) return all("기록 없음");
+
+      const h = deviceHealth(st);
+      const dead = h.label === "응답 없음" || !h.t;   // 오래 소식 없음 → 센서 상태는 알 수 없음
+      const late = h.label === "전송 지연";
+      const linkCls = dead ? "bad" : late ? "caution" : "ok";
+      const night = st.mode === "night";
+      const sens = (v) => (dead ? "unknown" : v === false ? "bad" : v === true ? "ok" : "unknown");
+
+      const cur = ok(lt?.i_ma) ? `${fmt(lt.i_ma, 1)} mA` : "–";
+      const tC = night && ok(st.t_c) ? st.t_c : lt?.t_c;
+      const ina = sens(st.ina219_ok), ds = sens(st.ds18b20_ok);
+      const rssi = ok(st.rssi) ? num(st.rssi) : null;
+
+      const wifiCls = dead ? "bad" : late ? "caution" : rssi !== null && rssi < -80 ? "caution" : "ok";
+      const wifiSub = dead ? "연결 확인 필요" : st.ssid ? `${String(st.ssid).slice(0, 12)} ${rssi !== null ? rssi + "dBm" : ""}` : "–";
+      const brown = st.last_reset === "BROWNOUT";
+
+      return {
+        panel:  { cls: ina, sub: ina === "bad" ? "측정 불가" : st.mode === "stopped" ? "보관 중 · 측정 쉼" : night ? "야간 · 측정 쉼" : cur },
+        ina:    { cls: ina, sub: ina === "bad" ? "응답 없음" : ina === "ok" ? "정상" : "확인 불가" },
+        ds:     { cls: ds,  sub: ds === "bad" ? "읽기 실패" : ok(tC) ? `${fmt(tC)} °C` : ds === "ok" ? "정상" : "확인 불가" },
+        esp:    { cls: linkCls, sub: h.t ? (dead ? "응답 없음" : `${agoText(Date.now() - h.t)} 전송`) : "기록 없음" },
+        power:  { cls: dead ? "bad" : brown ? "caution" : "ok", sub: dead ? "전원 확인 필요" : brown ? "전압 부족 재시작" : "작동 중" },
+        wifi:   { cls: wifiCls, sub: wifiCls === "caution" && !late ? `신호 약함 ${rssi}dBm` : wifiSub },
+        server: { cls: linkCls, sub: dead ? "수신 없음" : late ? "수신 지연" : "저장 정상" },
+      };
+    }
+
+    // 넓은 화면: 가로 배치 / 좁은 화면: 세로 배치
+    const DIAG_LAYOUT = {
+      wide: {
+        vb: [872, 236], w: 128, h: 66,
+        pos: { panel: [6, 24], ina: [189, 24], esp: [372, 24], wifi: [555, 24], server: [738, 24], ds: [189, 154], power: [555, 154] },
+        edges: (P, n) => [
+          ["ina", "flow", `M${n.panel.r} ${n.panel.cy}H${n.ina.x}`],
+          ["ina", "flow", `M${n.ina.r} ${n.ina.cy}H${n.esp.x}`],
+          ["wifi", "flow", `M${n.esp.r} ${n.esp.cy}H${n.wifi.x}`],
+          ["server", "flow", `M${n.wifi.r} ${n.wifi.cy}H${n.server.x}`],
+          ["ds", "flow", `M${n.ds.r} ${n.ds.cy}H${n.esp.x + 30}V${n.esp.b}`],
+          ["power", "power", `M${n.power.x} ${n.power.cy}H${n.esp.r - 30}V${n.esp.b}`],
+        ],
+        caps: (n) => [
+          [(n.panel.r + n.ina.x) / 2, n.panel.cy - 8, "단락 전류", "middle"],
+          [(n.ina.r + n.esp.x) / 2, n.ina.cy - 8, "I2C", "middle"],
+          [(n.esp.r + n.wifi.x) / 2, n.esp.cy - 8, "무선", "middle"],
+          [(n.wifi.r + n.server.x) / 2, n.wifi.cy - 8, "인터넷", "middle"],
+          [n.ds.r + 8, n.ds.cy - 8, "1-Wire", "start"],
+          [n.power.x - 8, n.power.cy - 8, "전원", "end"],
+        ],
+      },
+      narrow: {
+        vb: [360, 470], w: 160, h: 66,
+        pos: { panel: [6, 6], ina: [6, 100], esp: [6, 194], wifi: [6, 304], server: [6, 398], ds: [196, 100], power: [196, 194] },
+        edges: (P, n) => [
+          ["ina", "flow", `M${n.panel.cx} ${n.panel.b}V${n.ina.y}`],
+          ["ina", "flow", `M${n.ina.cx} ${n.ina.b}V${n.esp.y}`],
+          ["wifi", "flow", `M${n.esp.cx} ${n.esp.b}V${n.wifi.y}`],
+          ["server", "flow", `M${n.wifi.cx} ${n.wifi.b}V${n.server.y}`],
+          ["ds", "flow", `M${n.ds.x} ${n.ds.cy}H${n.esp.r + 14}V${n.esp.y + 18}H${n.esp.r}`],
+          ["power", "power", `M${n.power.x} ${n.power.cy + 14}H${n.esp.r}`],
+        ],
+        caps: (n) => [[n.panel.cx + 8, n.panel.b + 17, "단락 전류", "start"], [n.ina.cx + 8, n.ina.b + 17, "I2C", "start"], [n.esp.cx + 8, n.esp.b + 25, "무선", "start"], [n.wifi.cx + 8, n.wifi.b + 17, "인터넷", "start"]],
+      },
+    };
+    const DIAG_TEXT = {
+      panel: ["측정용 패널", "125×125mm"], ina: ["INA219", "전류 센서"], ds: ["DS18B20", "패널 온도"],
+      esp: ["ESP32", "측정·전송"], power: ["충전 모듈", "배터리·구동 패널"], wifi: ["Wi-Fi", "학교 공유기"], server: ["Firebase", "데이터 저장"],
+    };
+
+    let diagLayout = null;
+    function renderDiagram() {
+      const box = $("mDiagram");
+      if (!box || $("panel-meter").hidden) return;
+      const L = box.clientWidth < 600 ? DIAG_LAYOUT.narrow : DIAG_LAYOUT.wide;
+      diagLayout = L;
+      const S = diagramStates();
+      const n = {};
+      for (const [k, [x, y]] of Object.entries(L.pos)) {
+        n[k] = { x, y, r: x + L.w, b: y + L.h, cx: x + L.w / 2, cy: y + L.h / 2 };
+      }
+      const edges = L.edges(L.pos, n).map(([k, kind, d]) =>
+        `<path class="dg-edge ${kind} ${S[k].cls}" d="${d}"/>`).join("");
+      const caps = L.caps(n).map(([x, y, t, a]) => `<text class="dg-cap" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`).join("");
+      const nodes = Object.keys(L.pos).map((k) => {
+        const { x, y } = n[k], s = S[k], [title, role] = DIAG_TEXT[k];
+        return `<g class="dg-node ${s.cls}">
+          <title>${title} · ${ST_KO[s.cls]} · ${esc(s.sub)}</title>
+          <rect x="${x}" y="${y}" width="${L.w}" height="${L.h}" rx="10"/>
+          <circle cx="${x + L.w - 13}" cy="${y + 14}" r="5"/>
+          <text class="dg-title" x="${x + 12}" y="${y + 20}">${title}</text>
+          <text class="dg-role" x="${x + 12}" y="${y + 36}">${role}</text>
+          <text class="dg-sub" x="${x + 12}" y="${y + 55}">${esc(s.sub)}</text>
+        </g>`;
+      }).join("");
+      box.innerHTML = `<svg viewBox="0 0 ${L.vb[0]} ${L.vb[1]}" xmlns="http://www.w3.org/2000/svg">${edges}${caps}${nodes}</svg>`;
+      const bad = Object.entries(S).filter(([, v]) => v.cls === "bad").map(([k]) => DIAG_TEXT[k][0]);
+      box.setAttribute("aria-label", bad.length ? `측정기 연결 상태: ${bad.join(", ")} 오류` : "측정기 연결 상태: 오류 없음");
+    }
+    let diagResizeT = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(diagResizeT);
+      diagResizeT = setTimeout(() => {
+        const want = $("mDiagram").clientWidth < 600 ? DIAG_LAYOUT.narrow : DIAG_LAYOUT.wide;
+        if (want !== diagLayout) renderDiagram();
+      }, 150);
+    });
+
+
+    /* ---------- 다음 전송까지 남은 시간 ---------- */
+    // 측정기 코드와 같은 간이 태양 고도식 (도)
+    function sunElev(sec) {
+      const D = Math.PI / 180;
+      const n = sec / 86400 + 2440587.5 - 2451545.0;
+      const L = (280.460 + 0.9856474 * n) % 360;
+      const g = ((357.528 + 0.9856003 * n) % 360) * D;
+      const lam = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * D;
+      const eps = (23.439 - 0.0000004 * n) * D;
+      const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+      const dec = Math.asin(Math.sin(eps) * Math.sin(lam));
+      const gmst = (280.46061837 + 360.98564736629 * n) % 360;
+      const ha = (gmst + METER.LON) * D - ra;
+      const lat = METER.LAT * D;
+      return Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha)) / D;
+    }
+
+    // 측정기 동작(매 분 05초 깨어남, 10분 구간이 바뀌면 전송, 밤에는 1시간마다)을 따라가며 다음 전송 시각(epoch초) 추정
+    function nextUploadAt(st) {
+      const last = ok(st?.last_upload_epoch) ? num(st.last_upload_epoch) : (parseKST(st?.last_upload)?.getTime() ?? NaN) / 1000;
+      if (!Number.isFinite(last)) return null;
+      if (st.mode === "stopped") return last + 10 * 60 + 10;               // 보관 모드: 10분마다 명령 확인
+      const night = (t) => st.debug !== true && sunElev(t) < METER.NIGHT_SUN_ELEV;
+      const DAY_SEC = METER.DAY_INTERVAL_MIN * 60;
+      const firstWake = (t) => Math.floor(t / 60) * 60 + 60 + 5;            // t 이후 첫 "매 분 05초"
+
+      if (night(last)) {
+        const hb = METER.NIGHT_INTERVAL_MIN > 0 ? last + METER.NIGHT_INTERVAL_MIN * 60 + 10 : Infinity;
+        let dawn = null;
+        for (let t = firstWake(last); t < last + 36 * 3600; t += 60) if (!night(t)) { dawn = t; break; }
+        if (dawn === null || hb <= dawn) return hb;
+        // 아침 첫 측정 구간이 끝난 뒤 첫 전송
+        return Math.floor(dawn / DAY_SEC) * DAY_SEC + DAY_SEC + 5 + 15;
+      }
+      // 낮: 다음 10분 구간이 시작될 때 전송. 그 전에 해가 지면 해 진 직후 깨어날 때 전송
+      const win = Math.floor(last / DAY_SEC);
+      for (let t = firstWake(last); t < last + 3 * 3600; t += 60) {
+        if (night(t)) return t + 10;
+        if (Math.floor(t / DAY_SEC) !== win) return t + 15;
+      }
+      return null;
+    }
+
+    function fmtLeft(sec) {
+      sec = Math.max(0, Math.round(sec));
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60;
+      return h ? `${h}시간 ${pad2(m)}분` : `${pad2(m)}:${pad2(x)}`;
+    }
+
+    let nextAt = null;
+    function tickNext() {
+      const el = $("mNext");
+      if (!el) return;
+      if (!nextAt) { el.textContent = "–"; el.classList.remove("late"); return; }
+      const left = nextAt - Date.now() / 1000;
+      const at = hhmm(kstHours(nextAt));
+      if (left > 0) {
+        el.classList.remove("late");
+        el.innerHTML = `${fmtLeft(left)} 남음<small>${at} 예정</small>`;
+      } else if (left > -120) {
+        el.classList.remove("late");
+        el.innerHTML = `전송 중…<small>${at} 예정</small>`;
+      } else {
+        el.classList.add("late");
+        el.innerHTML = `${fmtLeft(-left)} 늦어짐<small>${at} 예정</small>`;
+      }
+    }
+    setInterval(() => { if (!$("panel-meter").hidden) tickNext(); }, 1000);
+
+    function renderMeterStatus() {
+      const st = meter.status;
+      renderDiagram();
+      if (st === undefined) return;
+      const badge = $("mBadge");
+      if (!st) {
+        badge.className = "badge"; badge.textContent = "기록 없음";
+        $("mStatusRows").innerHTML = `<p class="m-empty">측정기가 아직 데이터를 보내지 않았습니다.</p>`;
+        return;
+      }
+      const h = deviceHealth(st);
+      badge.className = `badge ${h.cls}`; badge.textContent = h.label;
+      setMeterNotice("stale", h.cls === "warn"
+        ? `<b>측정기 전송이 ${h.label === "응답 없음" ? "멈췄습니다" : "늦어지고 있습니다"}.</b><small>마지막 전송: ${esc(st.last_upload || "–")} (${agoText(Date.now() - h.t)}). 전원·Wi-Fi·배터리를 확인해 주세요.</small>`
+        : "");
+
+      const mode = st.mode === "stopped" ? `보관 중 (관리자가 측정 종료)${ok(st.held_min) && num(st.held_min) > 0 ? ` · 보드에 ${num(st.held_min)}분 보관` : ""}`
+        : st.mode === "night" ? `야간 대기 · ${METER.NIGHT_INTERVAL_MIN}분마다 상태 전송`
+        : st.mode === "debug-night" ? "디버그 · 밤에도 측정"
+        : `주간 측정 · ${METER.DAY_INTERVAL_MIN}분마다 전송`;
+      const sensor = (okv, name) => okv === false ? `<span class="bad">${name} 오류</span>` : `${name} 정상`;
+      const reset = st.last_reset ? `${RESET_KO[st.last_reset] || esc(st.last_reset)}${ok(st.boot_count) ? ` · 누적 ${num(st.boot_count)}회` : ""}` : "–";
+      nextAt = nextUploadAt(st);
+      const rows = [
+        ["다음 전송", `<span class="next-up" id="mNext">–</span>`],
+        ["마지막 전송", `${esc((st.last_upload || "–").slice(0, 16))}${h.t ? ` (${agoText(Date.now() - h.t)})` : ""}`],
+        ["작동 모드", mode + (st.debug === true && st.mode !== "debug-night" ? " · 디버그" : "")],
+        ["Wi-Fi", st.ssid ? `${esc(st.ssid)} · ${ok(st.rssi) ? num(st.rssi) + " dBm" : "–"} ${wifiQuality(st.rssi) ? "(" + wifiQuality(st.rssi) + ")" : ""}` : "–"],
+        ["센서", `${sensor(st.ina219_ok, "전류")} · ${sensor(st.ds18b20_ok, "온도")}`],
+        ["마지막 재시작", reset],
+      ];
+      if (ok(st.t_c) && st.mode === "night") rows.push(["밤 온도", `${fmt(st.t_c)} °C (${esc((st.t_time || "").slice(11, 16))})`]);
+      if (ok(st.backlog_sent) && num(st.backlog_sent) > 0) rows.push(["밀린 기록", `마지막 전송 때 ${num(st.backlog_sent)}건 함께 전송`]);
+      if (st.fw) rows.push(["펌웨어", esc(st.fw)]);
+      $("mStatusRows").innerHTML = rows.map(([k, v]) => `<div class="row"><span>${k}</span><span>${v}</span></div>`).join("");
+      tickNext();
+
+      // 오류 기록
+      const errs = Object.values(st.errors || {})
+        .filter((e) => e && e.msg)
+        .map((e) => ({ ...e, sort: String(e.time || "").replace(/^<=\s*/, "") }))
+        .sort((a, b) => b.sort.localeCompare(a.sort));
+      $("mErrors").innerHTML = errs.length
+        ? errs.map((e) => {
+            const cat = String(e.msg).split(":")[0];
+            const body = String(e.msg).slice(cat.length + 1).trim() || e.msg;
+            return `<li><span class="err-time">${esc(String(e.time || "").slice(0, 19))}</span>
+              <span class="err-cat">${CAT_KO[cat] || esc(cat)}</span>
+              <span class="err-msg">${esc(body)}</span>
+              <span class="err-cnt">${ok(e.count) && num(e.count) > 1 ? "×" + num(e.count) : ""}</span></li>`;
+          }).join("")
+        : `<li class="m-empty">기록된 오류가 없습니다.</li>`;
+    }
+
+    function renderMeterLatest() {
+      const r = meter.latest;
+      renderDiagram();
+      if (r === undefined) return;
+      const wrap = $("mCurrentWrap");
+      if (!r || !ok(r.t)) {
+        wrap.classList.add("empty");
+        setText("mCurrent", "데이터 없음");
+        $("mLatestTime").textContent = "";
+        $("mRange").innerHTML = "&nbsp;";
+        $("mLatestRows").innerHTML = "";
+        return;
+      }
+      wrap.classList.remove("empty");
+      const t = num(r.t);
+      const h = kstHours(t);
+      const date = kstDateOf(t);
+      setText("mCurrent", ok(r.i_ma) ? fmt(r.i_ma, 2) : "–");
+      $("mLatestTime").textContent = `${date === todayKST() ? "오늘" : shortDate(date)} ${hhmm(h)}~${hhmm(h + 1 / 6)}`;
+      $("mRange").textContent = ok(r.i_min) ? `1분 평균 범위 ${fmt(r.i_min, 2)} ~ ${fmt(r.i_max, 2)} mA` : " ";
+      const g = irradiance(r.i_ma, r.t_c, num(r.t) + 300);
+      const rows = [
+        ["패널 온도", ok(r.t_c) ? `${fmt(r.t_c)} °C` : `<span class="bad">측정 실패</span>`],
+        ["추정 일사량", ok(g) ? `${fmt(g, 0)} W/m²` : "보정 전"],
+        ["유효 측정", `전류 ${ok(r.n) ? num(r.n) : 0}분 · 온도 ${ok(r.nt) ? num(r.nt) : 0}분 / 10분`],
+      ];
+      if (r.uploaded_at) rows.push(["업로드", esc(String(r.uploaded_at).slice(0, 16))]);
+      $("mLatestRows").innerHTML = rows.map(([k, v]) => `<div class="row"><span>${k}</span><span>${v}</span></div>`).join("");
+    }
+
+    function dayRecords() {
+      return Object.values(meter.log || {}).filter((r) => r && ok(r.t)).sort((a, b) => num(a.t) - num(b.t));
+    }
+
+    function renderMeterDay() {
+      const date = meter.date;
+      $("mDate").value = date;
+      $("mDate").max = todayKST();
+      $("mNext").disabled = date >= todayKST();
+      $("mToday").disabled = date === todayKST();
+      if (meter.log === undefined) return;
+
+      const recs = dayRecords();
+      const withI = recs.filter((r) => ok(r.i_ma));
+      const withT = recs.filter((r) => ok(r.t_c));
+      setText("msCount", String(recs.length));
+      $("msSpan").textContent = recs.length ? `${hhmm(kstHours(num(recs[0].t)))} ~ ${hhmm(kstHours(num(recs[recs.length - 1].t)) + 1 / 6)}` : " ";
+      if (withI.length) {
+        const mx = withI.reduce((a, b) => (num(b.i_ma) > num(a.i_ma) ? b : a));
+        setText("msMax", fmt(mx.i_ma, 1));
+        $("msMaxAt").textContent = `${hhmm(kstHours(num(mx.t)))} 구간`;
+      } else { setText("msMax", "–"); $("msMaxAt").textContent = " "; }
+      if (withT.length) {
+        const ts = withT.map((r) => num(r.t_c));
+        setText("msTemp", fmt(Math.max(...ts)));
+        $("msTempMin").textContent = `최저 ${fmt(Math.min(...ts))} °C`;
+      } else { setText("msTemp", "–"); $("msTempMin").textContent = " "; }
+      const di = ok(METER.IRR_K) && withI.length ? dailyIrr(meter.log, date) : null;
+      if (di) {
+        setText("msIrr", fmt(di.measured, 2));
+        $("msIrrNote").textContent = `측정률 ${fmt(di.coverage * 100, 0)}%${di.coverage < 1 ? ` · 하루 추정 ${fmt(di.kwh, 2)}` : ""}`;
+      } else {
+        setText("msIrr", "–");
+        $("msIrrNote").textContent = "보정 계수 입력 전";
+      }
+      renderMeterChart();
+    }
+
+    function meterChartData() {
+      const recs = dayRecords();
+      const cur = [], lo = [], hi = [], temp = [];
+      let prev = null;
+      for (const r of recs) {
+        const x = kstHours(num(r.t)) + 5 / 60;            // 10분 구간의 가운데
+        if (prev !== null && x - prev > 0.25) {          // 15분 넘게 비면 선을 끊음
+          const gx = (x + prev) / 2;
+          [cur, lo, hi, temp].forEach((a) => a.push({ x: gx, y: null }));
+        }
+        cur.push({ x, y: ok(r.i_ma) ? num(r.i_ma) : null });
+        lo.push({ x, y: ok(r.i_min) ? num(r.i_min) : null });
+        hi.push({ x, y: ok(r.i_max) ? num(r.i_max) : null });
+        temp.push({ x, y: ok(r.t_c) ? num(r.t_c) : null });
+        prev = x;
+      }
+      const night = Object.values(meter.night || {})
+        .filter((r) => r && ok(r.t) && ok(r.t_c))
+        .map((r) => ({ x: kstHours(num(r.t)), y: num(r.t_c) }))
+        .sort((a, b) => a.x - b.x);
+      return { cur, lo, hi, temp, night, empty: !recs.length && !night.length };
+    }
+
+    function renderMeterChart() {
+      if ($("panel-meter").hidden || meter.log === undefined) return;
+      const d = meterChartData();
+      const c = { ...themeColors(), temp: cssVar("--temp") };
+      $("mChartWrap").classList.add("is-loaded");
+      $("mChartEmpty").hidden = !d.empty;
+      const sets = [
+        { id: "lo", label: "최소", data: d.lo, borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: false, yAxisID: "y", order: 4 },
+        { id: "hi", label: "최대", data: d.hi, borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: "-1", backgroundColor: c.band, yAxisID: "y", order: 3 },
+        { id: "cur", label: "전류", data: d.cur, borderColor: c.ink, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: c.ink, tension: 0.25, yAxisID: "y", order: 1 },
+        { id: "temp", label: "패널 온도", data: d.temp, borderColor: c.temp, borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: c.temp, tension: 0.25, yAxisID: "y1", order: 2 },
+        { id: "night", label: "밤 온도", data: d.night, showLine: false, pointRadius: 3, pointHoverRadius: 5, pointBackgroundColor: c.temp, borderColor: c.temp, yAxisID: "y1", order: 2 },
+      ];
+      if (mChart) {
+        mChart.data.datasets = sets;
+        meterChartColors(c);
+        mChart.update();
+        return;
+      }
+      mChart = new Chart($("mChart"), {
+        type: "line",
+        data: { datasets: sets },
+        options: {
+          responsive: true, maintainAspectRatio: false, parsing: true, spanGaps: false,
+          interaction: { mode: "nearest", axis: "x", intersect: false },
+          animation: { duration: 400 },
+          plugins: {
+            legend: { display: false },
+            filler: { propagate: false },
+            tooltip: {
+              padding: 10, cornerRadius: 8, displayColors: false,
+              bodyFont: { family: '"JetBrains Mono", "Noto Sans KR", monospace' },
+              filter: (it) => it.dataset.id !== "lo" && it.dataset.id !== "hi" && it.parsed.y !== null,
+              callbacks: {
+                title: (items) => `${meter.date} ${hhmm(items[0].parsed.x)}`,
+                label: (it) => {
+                  if (it.dataset.id === "cur") {
+                    const tp = mChart.data.datasets[3].data[it.dataIndex]?.y;
+                    const g = irradiance(it.parsed.y, tp, toUTC(meter.date) / 1000 - 9 * 3600 + it.parsed.x * 3600);
+                    return `전류  ${fmt(it.parsed.y, 2)} mA` + (ok(g) ? ` (약 ${fmt(g, 0)} W/m²)` : "");
+                  }
+                  return `${it.dataset.label}  ${fmt(it.parsed.y)} °C`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              type: "linear", min: 0, max: 24,
+              grid: { display: false },
+              ticks: { stepSize: 3, callback: (v) => `${v}시`, maxRotation: 0 },
+            },
+            y: { beginAtZero: true, border: { display: false }, title: { display: true, text: "mA", font: { size: 12 } } },
+            y1: { position: "right", grid: { display: false }, border: { display: false }, title: { display: true, text: "°C", font: { size: 12 } } },
+          },
+        },
+      });
+      meterChartColors(c);
+      mChart.update("none");
+    }
+
+    function meterChartColors(c) {
+      const o = mChart.options, t = o.plugins.tooltip;
+      t.backgroundColor = c.ink; t.titleColor = c.bg; t.bodyColor = c.bg;
+      o.scales.x.border = { color: c.line }; o.scales.x.ticks.color = c.ink3;
+      o.scales.y.grid = { color: c.grid }; o.scales.y.ticks.color = c.ink3; o.scales.y.title.color = c.ink3;
+      o.scales.y1.ticks.color = c.temp; o.scales.y1.title.color = c.temp;
+    }
+
+    function meterError(err) {
+      console.error(err);
+      setMeterNotice("error", `<b>측정기 데이터를 불러오지 못했습니다.</b><small>${esc(err.code || err.message)} · 데이터베이스 규칙에서 measured 읽기 권한을 확인해 주세요.</small>`);
+    }
+
+    function subscribeDay(date) {
+      dayUnsubs.forEach((u) => u());
+      dayUnsubs = [];
+      meter.date = date;
+      meter.log = undefined;
+      meter.night = undefined;
+      $("mChartWrap").classList.remove("is-loaded");
+      renderMeterDay();
+      if (!dbi) return;
+      dayUnsubs.push(onValue(ref(dbi, `${METER.PATH}/log/${date}`), (s) => { meter.log = s.val() || {}; renderMeterDay(); }, meterError));
+      dayUnsubs.push(onValue(ref(dbi, `${METER.PATH}/night/${date}`), (s) => { meter.night = s.val() || {}; renderMeterDay(); }, meterError));
+    }
+
+    function meterStart() {
+      if (meterStarted) return;
+      meterStarted = true;
+      if (!dbi) { setMeterNotice("error", "<b>Firebase에 연결하지 못했습니다.</b>"); return; }
+      onValue(ref(dbi, `${METER.PATH}/status`), (s) => { setMeterNotice("error", ""); meter.status = s.val(); renderMeterStatus(); }, meterError);
+      onValue(ref(dbi, `${METER.PATH}/latest`), (s) => { meter.latest = s.val(); renderMeterLatest(); }, meterError);
+      subscribeDay(meter.date);
+    }
+
+    $("mPrev").addEventListener("click", () => subscribeDay(addDays(meter.date, -1)));
+    $("mNext").addEventListener("click", () => { if (meter.date < todayKST()) subscribeDay(addDays(meter.date, 1)); });
+    $("mToday").addEventListener("click", () => subscribeDay(todayKST()));
+    $("mDate").addEventListener("change", (e) => { if (isDate(e.target.value) && e.target.value <= todayKST()) subscribeDay(e.target.value); });
+
+
+    /* =========================================================
+       작동 원리 탭: 계산기 · 단락 전류 그래프
+       ========================================================= */
+    const MODEL_COEF = {   // model_coefficients.json 과 같은 값
+      1: { intercept: -76.759,  day_sin: -30.6383, day_cos: 40.2758, kwh_m2: 126.819, kwh_m2_x_tmean: -1.15863 },
+      2: { intercept: -42.6106, day_sin: -14.8019, day_cos: 20.3268, kwh_m2: 118.567, kwh_m2_x_tmean: -1.16512 },
+      3: { intercept: 3.05323,  day_sin: 4.51132,  day_cos: 8.40671, kwh_m2: 111.086, kwh_m2_x_tmean: -1.1904 },
+    };
+    const doyOf = (d) => Math.round((toUTC(d) - Date.UTC(Number(d.slice(0, 4)), 0, 1)) / 86400000) + 1;   // 1월 1일 = 1
+    let calcLead = 1;
+    let aboutInit = false;
+
+    function renderCalc() {
+      const c = MODEL_COEF[calcLead];
+      const date = isDate($("cDate").value) ? $("cDate").value : todayKST();
+      const x = num($("cX").value), t = num($("cT").value);
+      const ang = (2 * Math.PI * doyOf(date)) / 365.25;
+      const parts = [
+        ["기본값", c.intercept],
+        ["계절 보정", c.day_sin * Math.sin(ang) + c.day_cos * Math.cos(ang)],
+        ["일사량", c.kwh_m2 * x],
+        ["일사량×기온", c.kwh_m2_x_tmean * x * t],
+      ];
+      const raw = parts.reduce((s2, p) => s2 + p[1], 0);
+      const y = Math.max(0, raw);
+      $("cXv").textContent = x.toFixed(1);
+      $("cXmj").textContent = `(${(x * 3.6).toFixed(1)} MJ/m²)`;
+      $("cTv").textContent = String(t);
+      $("cY").textContent = fmt(y);
+      $("cPm").textContent = `±${fmt(DEFAULT_MAE[calcLead], 0)}`;
+      const scale = Math.max(50, ...parts.map((p) => Math.abs(p[1])));
+      $("cTerms").innerHTML = parts.map(([k, v]) => {
+        const w = (Math.abs(v) / scale) * 50;
+        const left = v >= 0 ? 50 : 50 - w;
+        return `<div class="term"><span>${k}</span><span class="track"><i class="bar2 ${v < 0 ? "neg" : ""}" style="left:${left}%;width:${w}%"></i></span><span class="val">${v >= 0 ? "+" : "−"}${fmt(Math.abs(v))}</span></div>`;
+      }).join("");
+      $("cEq").textContent =
+        `${fmt(c.intercept, 1)} + (${fmt(parts[1][1], 1)}) + ${fmt(c.kwh_m2, 1)}×${x.toFixed(1)} + (${fmt(c.kwh_m2_x_tmean, 2)})×${x.toFixed(1)}×${t}` +
+        ` = ${fmt(raw, 1)}${raw < 0 ? " → 0" : ""} kWh`;
+    }
+
+    function fillCalcFromForecast() {
+      const slot = SLOTS.find((s) => s.lead === calcLead);
+      const e = lastSolar?.latest?.[slot.key];
+      if (!e || !ok(e.kwh_m2)) { $("cFill").textContent = "예보값 없음"; setTimeout(() => ($("cFill").textContent = "오늘 예보값 넣기"), 1500); return; }
+      $("cX").value = Math.min(8, num(e.kwh_m2)).toFixed(1);
+      if (ok(e.tmean)) $("cT").value = Math.round(num(e.tmean));
+      if (isDate(e.date)) $("cDate").value = e.date;
+      renderCalc();
+    }
+
+    // 예시 태양전지: I(V) = Isc·(1 − exp((V − Voc)/a)), 저항 R을 연결했을 때 흐르는 전류
+    function panelCurrent(G, R, T) {
+      if (G <= 0) return 0;
+      const isc = 440 * (G / 1000) * (1 + 0.0005 * (T - 25));          // mA
+      const a = 0.3;
+      const voc = 6.0 * (1 - 0.0035 * (T - 25)) + a * Math.log(G / 1000);
+      const f = (i) => isc * (1 - Math.exp(((i / 1000) * R - voc) / a)) - i;   // 0이 되는 i 찾기
+      let lo = 0, hi = isc;
+      for (let k = 0; k < 50; k++) { const mid = (lo + hi) / 2; if (f(mid) > 0) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    }
+    let ivChart = null, ivR = 0.1;
+    function renderIV() {
+      const T = $("ivHot").checked ? 60 : 25;
+      const Gs = Array.from({ length: 41 }, (_, i) => i * 25);
+      const ideal = Gs.map((G) => ({ x: G, y: panelCurrent(G, 0.1, T) }));
+      const real = Gs.map((G) => ({ x: G, y: panelCurrent(G, ivR, T) }));
+      const c = { ...themeColors(), temp: cssVar("--temp") };
+      const i1 = panelCurrent(1000, 0.1, T), i2 = panelCurrent(1000, ivR, T);
+      $("ivRead").innerHTML = ivR === 0.1
+        ? `햇빛 1000 W/m²에서 <b>${fmt(i1, 0)} mA</b>. 햇빛이 절반이면 전류도 정확히 절반입니다.`
+        : `햇빛 1000 W/m²에서 단락 전류 <b>${fmt(i1, 0)} mA</b> → ${ivR}Ω 연결 시 <b>${fmt(i2, 0)} mA</b> (<b>${(i2 / i1 - 1) < 0 ? "−" : "+"}${fmt(Math.abs(i2 / i1 - 1) * 100, 1)}%</b>)`;
+      const sets = [
+        { label: "0.1Ω (단락 전류)", data: ideal, borderColor: c.ink3, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
+        { label: `${ivR}Ω 연결`, data: real, borderColor: ivR === 0.1 ? c.ink : c.temp, borderWidth: 2.5, pointRadius: 0 },
+      ];
+      if (ivChart) { ivChart.data.datasets = sets; ivChartColors(c); ivChart.update(); return; }
+      ivChart = new Chart($("ivChart"), {
+        type: "line",
+        data: { datasets: sets },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 18, boxHeight: 2, font: { size: 12 } } },
+            tooltip: {
+              displayColors: false, padding: 10, cornerRadius: 8,
+              callbacks: { title: (it) => `일사량 ${it[0].parsed.x} W/m²`, label: (it) => `${it.dataset.label}  ${fmt(it.parsed.y, 0)} mA` },
+            },
+          },
+          scales: {
+            x: { type: "linear", min: 0, max: 1000, grid: { display: false }, title: { display: true, text: "일사량 (W/m²)", font: { size: 12 } }, ticks: { stepSize: 200 } },
+            y: { min: 0, max: 500, border: { display: false }, title: { display: true, text: "측정 전류 (mA)", font: { size: 12 } } },
+          },
+        },
+      });
+      ivChartColors(c);
+      ivChart.update("none");
+    }
+    function ivChartColors(c) {
+      const o = ivChart.options;
+      o.plugins.tooltip.backgroundColor = c.ink; o.plugins.tooltip.titleColor = c.bg; o.plugins.tooltip.bodyColor = c.bg;
+      o.plugins.legend.labels.color = c.ink3;
+      for (const ax of ["x", "y"]) { o.scales[ax].ticks.color = c.ink3; o.scales[ax].title.color = c.ink3; }
+      o.scales.x.border = { color: c.line }; o.scales.y.grid = { color: c.grid };
+    }
+
+    function segInit(container, attr, onPick) {
+      const btns = [...container.querySelectorAll("button")];
+      btns.forEach((b, i) => {
+        b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1;
+        const pick = () => {
+          btns.forEach((x) => { const on = x === b; x.setAttribute("aria-checked", String(on)); x.tabIndex = on ? 0 : -1; });
+          onPick(b.dataset[attr]);
+        };
+        b.addEventListener("click", pick);
+        b.addEventListener("keydown", (e) => {
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          const n2 = btns[(i + (e.key === "ArrowRight" ? 1 : btns.length - 1)) % btns.length];
+          n2.focus(); n2.click(); e.preventDefault();
+        });
+      });
+    }
+
+    function aboutStart() {
+      if (!aboutInit) {
+        aboutInit = true;
+        $("cDate").value = todayKST();
+        segInit(document.querySelector('.calc .seg'), "lead", (v) => { calcLead = Number(v); renderCalc(); });
+        segInit(document.querySelector('.ivbox .seg'), "r", (v) => { ivR = Number(v); renderIV(); });
+        ["cX", "cT", "cDate"].forEach((id) => $(id).addEventListener("input", renderCalc));
+        $("cFill").addEventListener("click", fillCalcFromForecast);
+        $("ivHot").addEventListener("change", renderIV);
+        // 목차 링크: 주소창의 탭 표시(#about)를 유지한 채 스크롤
+        document.querySelectorAll('.toc a').forEach((a) => a.addEventListener("click", (e) => {
+          e.preventDefault();
+          document.querySelector(a.getAttribute("href"))?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }));
+      }
+      renderCalc();
+      renderIV();
+    }
+    (function fillCoefTable() {
+      const rows = [["기본값 (절편)", "intercept", 2], ["계절: sin 계수", "day_sin", 2], ["계절: cos 계수", "day_cos", 2], ["a: 일사량", "kwh_m2", 2], ["b: 일사량×기온", "kwh_m2_x_tmean", 3]];
+      $("cCoef").innerHTML = rows.map(([k, key, d]) => `<tr><td>${k}</td>${[1, 2, 3].map((l) => `<td>${MODEL_COEF[l][key].toFixed(d)}</td>`).join("")}</tr>`).join("") +
+        `<tr><td>평균 오차 (±kWh)</td>${[1, 2, 3].map((l) => `<td>${DEFAULT_MAE[l]}</td>`).join("")}</tr>`;
+    })();
+
+    /* ---------- 탭 ---------- */
+    const TABS = ["forecast", "meter", "about"];
+    function showTab(name, focus = false) {
+      for (const t of TABS) {
+        const on = t === name;
+        const btn = $(`tab-${t}`);
+        btn.setAttribute("aria-selected", String(on));
+        btn.tabIndex = on ? 0 : -1;
+        $(`panel-${t}`).hidden = !on;
+        if (on && focus) btn.focus();
+      }
+      $("notices").hidden = name !== "forecast";
+      history.replaceState(null, "", name === "forecast" ? location.pathname + location.search : `#${name}`);
+      if (name === "meter") { meterStart(); renderDiagram(); renderMeterChart(); renderCompare(); }
+      else if (name === "about") aboutStart();
+      else if (chart) chart.resize();
+    }
+    TABS.forEach((t, i) => {
+      const btn = $(`tab-${t}`);
+      btn.addEventListener("click", () => showTab(t));
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          const next = TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+          showTab(next, true);
+          e.preventDefault();
+        }
+      });
+    });
+
+
+    /* ---------- 최근 측정일의 하루 일사량 (메인 그래프·예보 비교용) ---------- */
+    let measuredDays = new Map();       // 날짜 → { kwh(하루 환산), measured, coverage, n }
+    let cmpChart = null;
+    const actualKwh = (kwhM2) => Math.max(0, ACTUAL_MODEL.slope * kwhM2 * 3.6 + ACTUAL_MODEL.intercept);
+
+    async function loadMeasuredDays() {
+      if (!dbi || !ok(METER.IRR_K)) return;
+      try {
+        const snap = await get(query(ref(dbi, `${METER.PATH}/log`), orderByKey(), limitToLast(METER.DAYS)));
+        const v = snap.val() || {};
+        measuredDays = new Map(Object.entries(v).map(([d, log]) => [d, dailyIrr(log, d)]).filter(([, x]) => x && x.n));
+      } catch (e) { console.error(e); return; }
+      if (lastSolar !== undefined && chart) renderChart(normalize(lastSolar));
+      renderCompare();
+    }
+
+    function compareRows() {
+      const hist = lastSolar?.history || {};
+      return [...measuredDays.entries()]
+        .filter(([d, m]) => d < todayKST() || m.coverage >= METER.MIN_COVERAGE)
+        .filter(([d, m]) => m.coverage >= METER.MIN_COVERAGE && m.kwh > 0.2 && ok(hist[d]?.kwh_m2))
+        .map(([d, m]) => ({ d, fc: num(hist[d].kwh_m2), me: m.kwh, cov: m.coverage }))
+        .sort((a, b) => (a.d < b.d ? -1 : 1));
+    }
+
+    function renderCompare() {
+      if ($("panel-meter").hidden) return;
+      $("cmpK").textContent = ok(METER.IRR_K) ? `임시(${METER.IRR_K})` : "미설정";
+      const rows = compareRows();
+      $("cmpEmpty").hidden = rows.length > 0;
+      if (rows.length) {
+        const bias = rows.reduce((s, r) => s + (r.fc - r.me) / r.me, 0) / rows.length * 100;
+        const mape = rows.reduce((s, r) => s + Math.abs(r.fc - r.me) / r.me, 0) / rows.length * 100;
+        const worst = rows.reduce((a, r) => (Math.abs(r.fc - r.me) / r.me > Math.abs(a.fc - a.me) / a.me ? r : a));
+        setText("cmpN", String(rows.length));
+        $("cmpRange").textContent = `${shortDate(rows[0].d)} ~ ${shortDate(rows[rows.length - 1].d)}`;
+        setText("cmpBias", `${bias >= 0 ? "+" : "−"}${fmt(Math.abs(bias), 0)}`);
+        $("cmpBiasNote").textContent = Math.abs(bias) < 3 ? "예보가 실제와 비슷함" : bias > 0 ? "예보가 실제보다 많게 예상" : "예보가 실제보다 적게 예상";
+        setText("cmpMape", fmt(mape, 0));
+        setText("cmpWorst", shortDate(worst.d));
+        $("cmpWorstNote").textContent = `예보 ${fmt(worst.fc, 2)} · 실측 ${fmt(worst.me, 2)} kWh/m²`;
+      } else {
+        ["cmpN", "cmpBias", "cmpMape", "cmpWorst"].forEach((id) => setText(id, "–"));
+        ["cmpRange", "cmpBiasNote", "cmpWorstNote"].forEach((id) => ($(id).innerHTML = "&nbsp;"));
+      }
+      const c = themeColors();
+      const data = {
+        labels: rows.map((r) => r.d),
+        datasets: [
+          { label: "예보", data: rows.map((r) => r.fc), backgroundColor: c.ink3, borderRadius: 3, maxBarThickness: 18 },
+          { label: "실측", data: rows.map((r) => r.me), backgroundColor: c.temp, borderRadius: 3, maxBarThickness: 18 },
+        ],
+      };
+      if (cmpChart) { cmpChart.data = data; cmpColors(c); cmpChart.update(); return; }
+      cmpChart = new Chart($("cmpChart"), {
+        type: "bar", data,
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              padding: 10, cornerRadius: 8, displayColors: false,
+              bodyFont: { family: '"JetBrains Mono", "Noto Sans KR", monospace' },
+              callbacks: {
+                title: (it) => `${it[0].label} (${weekday(it[0].label)})`,
+                label: (it) => `${it.dataset.label}  ${fmt(it.parsed.y, 2)} kWh/m²`,
+                afterBody: (it) => { const r = rows[it[0].dataIndex]; return r ? [`차이 ${r.fc >= r.me ? "+" : "−"}${fmt(Math.abs((r.fc - r.me) / r.me) * 100, 0)}% · 측정률 ${fmt(r.cov * 100, 0)}%`] : []; },
+              },
+            },
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, callback: function (v) { return shortDate(this.getLabelForValue(v)); } } },
+            y: { beginAtZero: true, border: { display: false }, title: { display: true, text: "kWh/m²", font: { size: 12 } } },
+          },
+        },
+      });
+      cmpColors(c);
+      cmpChart.update("none");
+    }
+    function cmpColors(c) {
+      const o = cmpChart.options, t = o.plugins.tooltip;
+      t.backgroundColor = c.ink; t.titleColor = c.bg; t.bodyColor = c.bg;
+      o.scales.x.border = { color: c.line }; o.scales.x.ticks.color = c.ink3;
+      o.scales.y.grid = { color: c.grid }; o.scales.y.ticks.color = c.ink3; o.scales.y.title.color = c.ink3;
+    }
+    setInterval(loadMeasuredDays, 30 * 60 * 1000);   // 30분마다 다시 불러옴
 
     /* =========================================================
        전체 렌더
@@ -792,6 +2151,7 @@
 
     // 페이지를 켜 둔 채(복도 TV 등) 시간이 지나도 맞게: 1분마다 경고 확인, 날짜가 바뀌면 다시 그림
     setInterval(() => {
+      if (meterStarted) { renderMeterStatus(); renderMeterLatest(); renderMeterDay(); }
       if (lastSolar === undefined) return;
       if (todayKST() !== lastRenderDay) render(lastSolar);
       else checkStale(lastSolar?.latest);
@@ -800,26 +2160,30 @@
     // 시스템 테마가 바뀌면 그래프 색 갱신
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
       if (lastSolar !== undefined && chart) renderChart(normalize(lastSolar));
+      if (mChart) { meterChartColors({ ...themeColors(), temp: cssVar("--temp") }); renderMeterChart(); }
+      if (ivChart) renderIV();
+      if (cmpChart) renderCompare();
     });
 
     // 테스트/디버깅용
-    window.SolarDashboard = { render };
+    window.SolarDashboard = { get measuredDays() { return measuredDays; }, render, meter, renderMeterStatus, renderMeterLatest, renderMeterDay, nextUploadAt };
 
     /* =========================================================
        Firebase 실시간 구독
        ========================================================= */
     try {
       const app = initializeApp(firebaseConfig);
-      const dbi = getDatabase(app);
+      dbi = getDatabase(app);
 
       onValue(ref(dbi, ".info/connected"), (snap) => {
         connected = snap.val() === true;
         updateLive();
       });
 
+      loadMeasuredDays();
       onValue(
         ref(dbi, DB_PATH),
-        (snap) => { setNotice("error", ""); render(snap.val()); },
+        (snap) => { setNotice("error", ""); render(snap.val()); renderCompare(); },
         (err) => {
           console.error(err);
           connected = false; updateLive();
@@ -830,6 +2194,9 @@
       console.error(err);
       setNotice("error", "<b>Firebase 초기화에 실패했습니다.</b><small>네트워크 연결을 확인해 주세요.</small>");
     }
+
+    // 주소 끝이 #meter 이면 측정기 탭으로 시작
+    showTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "forecast");
   </script>
 </body>
 </html>
