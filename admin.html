@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>관리자 · 학교 태양광 측정기</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #faf8f3; --surface: #fffdf8; --ink: #141414; --ink-2: #5c5a55; --ink-3: #8f8c85;
+      --line: #e7e3d9; --fill: rgba(20, 20, 20, 0.05);
+      --ok: #2f8a4f; --bad: #c8352b; --caution: #b7791f; --warn-bg: #fbf1e9;
+      --radius: 14px; --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14130f; --surface: #1b1a16; --ink: #f3f0e8; --ink-2: #b3b0a6; --ink-3: #84817a;
+        --line: #2d2b25; --fill: rgba(243, 240, 232, 0.07);
+        --ok: #5fbf86; --bad: #ff6b5f; --caution: #e3b341; --warn-bg: #2a1f17;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    body {
+      font-family: "Noto Sans KR", system-ui, sans-serif; background: var(--bg); color: var(--ink);
+      line-height: 1.6; -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 28px 20px 64px; }
+    header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 14px; }
+    header h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+    header .who { font-size: 13px; color: var(--ink-2); display: flex; gap: 10px; align-items: center; }
+    a { color: inherit; }
+    section { margin-top: 32px; }
+    h2 { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    h2 small { font-size: 12px; font-weight: 400; color: var(--ink-3); }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+    .btn {
+      appearance: none; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--ink); }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn:focus-visible, input:focus-visible, .switch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .btn.big { font-size: 16px; font-weight: 700; padding: 14px 18px; border-radius: 12px; width: 100%; }
+    .btn.danger.armed { background: var(--bad); color: #fff; border-color: var(--bad); }
+    .btn.small { font-size: 12.5px; padding: 4px 10px; }
+
+    /* 로그인 */
+    .login { max-width: 380px; margin: 56px auto 0; }
+    .login p.desc { font-size: 13.5px; color: var(--ink-2); margin-bottom: 18px; }
+    .field { display: grid; gap: 6px; margin-bottom: 14px; }
+    .field span { font-size: 13px; color: var(--ink-2); }
+    .field input {
+      font: inherit; font-size: 15px; color: var(--ink); background: var(--bg);
+      border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    }
+    .msg { font-size: 13.5px; margin-top: 12px; min-height: 1.6em; }
+    .msg.err { color: var(--bad); }
+
+    /* 측정 제어 */
+    .state { display: flex; align-items: center; gap: 12px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ink-3); flex: none; }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent); }
+    .dot.caution { background: var(--caution); }
+    .dot.bad { background: var(--bad); }
+    .state b { font-size: 24px; letter-spacing: -0.02em; }
+    .state-sub { font-size: 13.5px; color: var(--ink-2); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .ctrl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+    .pending { margin-top: 14px; font-size: 13px; padding: 9px 12px; border-radius: 9px; background: var(--fill); color: var(--ink-2); }
+    .pending.wait { background: var(--warn-bg); color: var(--caution); }
+    .pending.done { color: var(--ok); }
+    .pending b { font-family: var(--mono); font-weight: 500; }
+    .undo { margin-top: 10px; width: 100%; }
+    .undo .cd { font-family: var(--mono); font-weight: 500; margin-left: 6px; }
+    .sess li.canceled .when { text-decoration: line-through; color: var(--ink-3); }
+    .sess .tag { font-size: 11.5px; color: var(--bad); margin-left: 6px; font-family: "Noto Sans KR", sans-serif; text-decoration: none; display: inline-block; }
+    .hint { font-size: 12.5px; color: var(--ink-3); margin-top: 10px; line-height: 1.7; }
+
+    /* 스위치 */
+    .sw-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .sw-row p { font-size: 13.5px; color: var(--ink-2); }
+    .sw-row strong { display: block; font-size: 15px; color: var(--ink); }
+    .switch {
+      appearance: none; flex: none; position: relative; width: 52px; height: 30px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--fill); cursor: pointer; transition: background .2s;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+      background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s;
+    }
+    .switch[aria-checked="true"] { background: var(--ink); border-color: var(--ink); }
+    .switch[aria-checked="true"]::after { transform: translateX(22px); }
+    .switch:disabled { opacity: .45; cursor: default; }
+
+    /* 상태 표 */
+    .rows { display: grid; }
+    .row { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+    .row:first-child { border-top: 0; padding-top: 0; }
+    .row span:first-child { color: var(--ink-2); white-space: nowrap; }
+    .row span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; }
+    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .badge.ok { color: var(--ok); } .badge.caution { color: var(--caution); } .badge.bad { color: var(--bad); } .badge.none { color: var(--ink-3); }
+    .bad-t { color: var(--bad); }
+
+    /* 세션 */
+    .sess { list-style: none; }
+    .sess li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+    .sess li:first-child { border-top: 0; padding-top: 0; }
+    .sess .when { font-family: var(--mono); font-size: 13px; }
+    .sess .dur { font-family: var(--mono); font-size: 13px; color: var(--ink-2); text-align: right; }
+    .sess .by { grid-column: 1 / -1; font-size: 12px; color: var(--ink-3); }
+    .sess .live { color: var(--ok); font-weight: 700; }
+    .empty { font-size: 13.5px; color: var(--ink-3); }
+    footer { margin-top: 48px; font-size: 12px; color: var(--ink-3); }
+    @media (max-width: 560px) {
+      .ctrl { grid-template-columns: 1fr; }
+      .wrap { padding-top: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>측정기 관리자</h1>
+      <div class="who"><span id="who"></span><button class="btn small" id="logout" hidden>로그아웃</button></div>
+    </header>
+
+    <!-- ========== 로그인 ========== -->
+    <form class="login card" id="loginBox" hidden autocomplete="on">
+      <p class="desc">관리자 계정으로 로그인하세요. 측정 시작·종료와 디버그 모드를 바꿀 수 있습니다.</p>
+      <label class="field"><span>아이디</span><input id="uid" name="username" autocomplete="username" required /></label>
+      <label class="field"><span>비밀번호</span><input id="pw" name="password" type="password" autocomplete="current-password" required /></label>
+      <button class="btn primary big" id="loginBtn" type="submit">로그인</button>
+      <p class="msg" id="loginMsg" role="alert"></p>
+    </form>
+    <p class="msg" id="bootMsg" style="text-align:center;margin-top:48px">불러오는 중…</p>
+
+    <!-- ========== 관리 화면 ========== -->
+    <main id="panel" hidden>
+      <section>
+        <h2>측정 <small id="sessSince"></small></h2>
+        <div class="card">
+          <div class="state"><span class="dot" id="measDot"></span><b id="measState">확인 중</b></div>
+          <p class="state-sub" id="measSub">&nbsp;</p>
+          <div class="ctrl">
+            <button class="btn primary big" id="startBtn" type="button">측정 시작</button>
+            <button class="btn danger big" id="stopBtn" type="button">측정 종료</button>
+          </div>
+          <button class="btn undo" id="undoBtn" type="button" hidden></button>
+          <p class="pending" id="measPending" hidden></p>
+          <p class="pending" id="delPending" hidden></p>
+          <p class="hint">
+            <b>측정 시작:</b> 아침에 측정기를 밖에 내놓은 뒤 누르세요. 측정기는 해가 뜨면 미리 측정해 보드에 보관해 두었다가, 명령을 받으면(최대 10분 뒤) <b>버튼을 누른 시각 이후의 값만</b> 올립니다.<br />
+            <b>측정 종료:</b> 회수할 때 누르세요. 버튼을 누른 시각 이후의 값은 올라가지 않고, 측정기는 보관 모드로 바뀝니다.<br />
+            측정기가 명령을 늦게 받아도(Wi-Fi가 잠시 안 될 때 등) 누른 시각을 기준으로 잘라 올리므로 기록은 정확합니다. 보드에는 최대 11시간까지 보관됩니다.<br />
+            <b>잘못 눌렀다면:</b> 누른 뒤 10분 안에 나타나는 취소 버튼을 누르세요. 종료를 취소하면 빈틈 없이 이어서 기록되고(측정기는 종료 후 20분간 밤에도 측정을 계속합니다), 시작을 취소하면 그 시작 이후 올라간 기록이 측정기에 의해 삭제됩니다.
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <h2>디버그 모드</h2>
+        <div class="card">
+          <div class="sw-row">
+            <p><strong>밤에도 측정</strong>해가 진 뒤에도 측정과 10분 전송을 계속합니다. 점검할 때만 켜세요.</p>
+            <button class="switch" id="dbgSw" role="switch" aria-checked="false" aria-label="디버그 모드" type="button"></button>
+          </div>
+          <p class="pending" id="dbgPending" hidden></p>
+        </div>
+      </section>
+
+      <section>
+        <h2>측정기 상태 <span id="health" class="badge none">확인 중</span></h2>
+        <div class="card"><div class="rows" id="statusRows"><p class="empty">불러오는 중…</p></div></div>
+      </section>
+
+      <section>
+        <h2>최근 측정 기록 <small>최근 10회</small></h2>
+        <div class="card"><ul class="sess" id="sessList"><li class="empty">불러오는 중…</li></ul></div>
+      </section>
+
+      <footer><a href="./index.html#meter">← 모니터링 사이트로</a></footer>
+    </main>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getDatabase, ref, onValue, get, update, push, query, limitToLast, child } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    /* =========================================================
+       설정
+       ========================================================= */
+    const firebaseConfig = {
+      apiKey: "AIzaSyBwVqYSIMM5Rzxc6ukbhG98RXR-FEgqrck",
+      authDomain: "resistor-solar.firebaseapp.com",
+      databaseURL: "https://resistor-solar-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "resistor-solar",
+    };
+    // 아이디만 입력하면 "아이디@이 주소"로 로그인합니다 (Firebase 계정은 이메일 형식이어야 함). 이메일 전체를 입력해도 됩니다.
+    const ID_EMAIL_DOMAIN = "resistor-solar.resistor";      // 예: 아이디 "example" → example@resistor-solar.resistor
+    const DAY_INTERVAL_MIN = 10, NIGHT_INTERVAL_MIN = 60, STOP_POLL_MIN = 10;   // 측정기 코드와 같게
+
+    /* =========================================================
+       공통
+       ========================================================= */
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const num = (v) => (typeof v === "number" ? v : Number(v));
+    const ok = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(num(v));
+    function kst(sec, withDate = true) {
+      const d = new Date((num(sec) + 9 * 3600) * 1000);
+      const t = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+      if (!withDate) return t;
+      const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+      const day = d.toISOString().slice(0, 10);
+      return day === today ? `오늘 ${t}` : `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${t}`;
+    }
+    function dur(sec) {
+      sec = Math.max(0, Math.round(sec));
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+      return h ? `${h}시간 ${pad2(m)}분` : `${m}분`;
+    }
+    function ago(sec) {
+      const m = Math.floor(Math.max(0, Date.now() / 1000 - sec) / 60);
+      if (m < 1) return "방금";
+      if (m < 60) return `${m}분 전`;
+      if (m < 1440) return `${Math.floor(m / 60)}시간 ${m % 60}분 전`;
+      return `${Math.floor(m / 1440)}일 전`;
+    }
+    const nowSec = () => Math.floor(Date.now() / 1000);
+
+    /* =========================================================
+       Firebase
+       ========================================================= */
+    let auth = null, db = null, me = null;
+    const S = { status: undefined, config: undefined, sessions: undefined };
+    const unsubs = [];
+
+    try {
+      if (!firebaseConfig.apiKey) throw new Error("apiKey 가 비어 있습니다. admin.html 의 firebaseConfig 를 채워 주세요.");
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getDatabase(app);
+    } catch (e) {
+      $("bootMsg").className = "msg err";
+      $("bootMsg").textContent = `초기화 실패: ${e.message}`;
+    }
+
+    const AUTH_KO = {
+      "auth/invalid-credential": "아이디 또는 비밀번호가 맞지 않습니다.",
+      "auth/invalid-login-credentials": "아이디 또는 비밀번호가 맞지 않습니다.",
+      "auth/wrong-password": "아이디 또는 비밀번호가 맞지 않습니다.",
+      "auth/user-not-found": "아이디 또는 비밀번호가 맞지 않습니다.",
+      "auth/invalid-email": "아이디 형식이 올바르지 않습니다.",
+      "auth/too-many-requests": "시도가 너무 많습니다. 잠시 후 다시 시도하세요.",
+      "auth/network-request-failed": "인터넷 연결을 확인하세요.",
+      "auth/user-disabled": "사용이 중지된 계정입니다.",
+    };
+
+    $("loginBox").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!auth) return;
+      const id = $("uid").value.trim();
+      const email = id.includes("@") ? id : `${id}@${ID_EMAIL_DOMAIN}`;
+      $("loginBtn").disabled = true;
+      $("loginMsg").className = "msg";
+      $("loginMsg").textContent = "확인 중…";
+      try {
+        await signInWithEmailAndPassword(auth, email, $("pw").value);
+        $("pw").value = "";
+      } catch (err) {
+        $("loginMsg").className = "msg err";
+        $("loginMsg").textContent = AUTH_KO[err.code] || `로그인 실패 (${err.code || err.message})`;
+      } finally {
+        $("loginBtn").disabled = false;
+      }
+    });
+    $("logout").addEventListener("click", () => auth && signOut(auth));
+
+    if (auth) onAuthStateChanged(auth, async (user) => {
+      unsubs.splice(0).forEach((u) => u());
+      me = user;
+      $("bootMsg").hidden = true;
+      if (!user) { showLogin(); return; }
+      // 관리자 권한 확인: admins/{uid} 가 true 인 계정만
+      let isAdmin = false;
+      try { isAdmin = (await get(ref(db, `admins/${user.uid}`))).val() === true; } catch { isAdmin = false; }
+      if (!isAdmin) {
+        await signOut(auth);
+        showLogin("이 계정에는 관리자 권한이 없습니다.");
+        return;
+      }
+      showPanel();
+    });
+
+    function showLogin(err = "") {
+      $("panel").hidden = true;
+      $("loginBox").hidden = false;
+      $("logout").hidden = true;
+      $("who").textContent = "";
+      $("loginMsg").className = err ? "msg err" : "msg";
+      $("loginMsg").textContent = err;
+      $("uid").focus();
+    }
+
+    function showPanel() {
+      $("loginBox").hidden = true;
+      $("panel").hidden = false;
+      $("logout").hidden = false;
+      $("who").textContent = (me.email || "").replace(`@${ID_EMAIL_DOMAIN}`, "");
+      const err = (e) => { console.error(e); setFlash("measPending", `데이터를 불러오지 못했습니다: ${esc(e.code || e.message)}`, "wait"); };
+      unsubs.push(onValue(ref(db, "measured/status"), (s) => { S.status = s.val() || null; renderAll(); }, err));
+      unsubs.push(onValue(ref(db, "measured/config"), (s) => { S.config = s.val() || {}; renderAll(); }, err));
+      unsubs.push(onValue(query(ref(db, "measured/sessions"), limitToLast(10)), (s) => { S.sessions = s.val() || {}; renderAll(); }, err));
+    }
+
+    /* =========================================================
+       측정기 상태 해석
+       ========================================================= */
+    function lastContact() {
+      const st = S.status;
+      return st && ok(st.last_upload_epoch) ? num(st.last_upload_epoch) : null;
+    }
+    // 측정기가 다음에 연결할 예상 시각 (epoch 초)
+    function nextContact() {
+      const st = S.status, last = lastContact();
+      if (!st || !last) return null;
+      if (st.mode === "stopped") return last + STOP_POLL_MIN * 60 + 10;
+      if (st.mode === "night") return last + NIGHT_INTERVAL_MIN * 60 + 10;
+      const W = DAY_INTERVAL_MIN * 60;
+      return Math.floor(last / W) * W + W + 20;
+    }
+    function health() {
+      const st = S.status, last = lastContact();
+      if (!st || !last) return { cls: "none", label: "기록 없음" };
+      const every = st.mode === "night" ? NIGHT_INTERVAL_MIN : st.mode === "stopped" ? STOP_POLL_MIN : DAY_INTERVAL_MIN;
+      const ageMin = (Date.now() / 1000 - last) / 60;
+      if (ageMin <= every * 2 + 5) return { cls: "ok", label: "연결 정상" };
+      if (ageMin <= 6 * 60) return { cls: "caution", label: "연결 지연" };
+      return { cls: "bad", label: "응답 없음" };
+    }
+    const deviceMeasuring = () => S.status ? S.status.measuring !== false : null;   // 펌웨어 2.2 이전은 항상 측정
+    const wantMeasuring = () => S.config?.measuring !== false;
+    function nextText() {
+      const n = nextContact();
+      if (!n) return "알 수 없음";
+      const left = n - Date.now() / 1000;
+      if (left > 0) return `다음 연결 약 <b>${Math.ceil(left / 60)}분</b> 후 (${kst(n, false)})`;
+      return `연결 예정 시각(${kst(n, false)})이 지났습니다`;
+    }
+
+    /* =========================================================
+       화면
+       ========================================================= */
+    function setFlash(id, html, cls = "") {
+      const el = $(id);
+      el.hidden = !html;
+      el.className = `pending ${cls}`;
+      el.innerHTML = html || "";
+    }
+
+    function currentSession() {
+      const id = S.config?.session_id;
+      const s = id && S.sessions ? S.sessions[id] : null;
+      return s && !ok(s.end) ? { id, ...s } : null;
+    }
+
+    function renderMeasure() {
+      if (S.config === undefined || S.status === undefined) return;
+      const want = wantMeasuring();
+      const has = deviceMeasuring();
+      const sess = currentSession();
+      const applied = !ok(S.config.rev) || (S.status && num(S.status.config_rev) === num(S.config.rev));
+
+      $("measDot").className = `dot ${want ? (applied ? "ok" : "caution") : ""}`;
+      $("measState").textContent = want ? "측정 중" : "보관 중";
+      $("measSub").textContent = want
+        ? (sess ? `${kst(sess.start)}에 시작 · ${dur(nowSec() - num(sess.start))} 경과` : "측정 세션 기록 없음 (기본값: 측정)")
+        : (ok(S.config.rev) ? `${kst(S.config.rev)}에 종료` : "");
+      $("sessSince").textContent = "";
+
+      $("startBtn").disabled = (want && !!sess) || busy;      // 측정 중 세션이 이미 있으면 시작 불가
+      $("stopBtn").disabled = !want || busy;
+      if (want) disarmStop();
+
+      if (!ok(S.config.rev)) setFlash("measPending", "");
+      else if (!applied) {
+        const fw = S.status?.fw && !String(S.status.fw).match(/^(2\.([3-9]|\d\d)|[3-9])/) ? ` · 측정기 펌웨어(${esc(S.status.fw)})가 2.3 이상이어야 반영됩니다` : "";
+        setFlash("measPending", `측정기 반영 대기 · ${nextText()}${fw}`, "wait");
+      } else setFlash("measPending", `측정기에 반영됨 ✓ ${has ? "측정 중" : "보관 모드"}`, "done");
+
+      if (!ok(S.config.del_rev)) setFlash("delPending", "");
+      else if (S.status && num(S.status.del_rev) === num(S.config.del_rev))
+        setFlash("delPending", `취소된 측정 기록 삭제 완료 ✓ (${kst(S.config.del_from)} 이후)`, "done");
+      else setFlash("delPending", `취소된 측정 기록(${kst(S.config.del_from)} 이후) 삭제 대기 · ${nextText()}`, "wait");
+      renderUndo();
+    }
+
+    function renderDebug() {
+      if (S.config === undefined || S.status === undefined) return;
+      const want = S.config.debug === true;
+      const sw = $("dbgSw");
+      sw.setAttribute("aria-checked", String(want));
+      sw.disabled = busy;
+      if (!("debug" in S.config)) { setFlash("dbgPending", ""); return; }
+      const has = S.status ? S.status.debug === true : null;
+      if (has === want) setFlash("dbgPending", `측정기에 반영됨 ✓ 디버그 ${want ? "켜짐" : "꺼짐"}${S.status?.config_seen ? ` · ${esc(String(S.status.config_seen).slice(11, 16))} 확인` : ""}`, "done");
+      else setFlash("dbgPending", `측정기 반영 대기 · ${nextText()}`, "wait");
+    }
+
+    const MODE_KO = { day: "주간 측정", night: "야간 대기 (1시간마다 연결)", "debug-night": "디버그 · 밤에도 측정", stopped: "보관 모드 (해 뜬 뒤 보드에만 측정 · 10분마다 명령 확인)" };
+    const RESET_KO = { POWERON: "전원 켜짐", BROWNOUT: "전압 부족", PANIC: "프로그램 오류", INT_WDT: "응답 없음", TASK_WDT: "응답 없음", WDT: "응답 없음", SOFTWARE: "소프트웨어 재시작", EXT_RESET: "리셋 버튼" };
+    function renderStatus() {
+      const st = S.status;
+      if (st === undefined) return;
+      const h = health();
+      $("health").className = `badge ${h.cls}`;
+      $("health").textContent = h.label;
+      if (!st) { $("statusRows").innerHTML = `<p class="empty">측정기가 아직 데이터를 보내지 않았습니다.</p>`; return; }
+      const last = lastContact();
+      const rssi = ok(st.rssi) ? num(st.rssi) : null;
+      const q = rssi === null ? "" : rssi >= -60 ? "좋음" : rssi >= -70 ? "보통" : rssi >= -80 ? "약함" : "매우 약함";
+      const sens = (v, n) => (v === false ? `<span class="bad-t">${n} 오류</span>` : `${n} 정상`);
+      const rows = [
+        ["마지막 연결", last ? `${kst(last)} (${ago(last)})` : "–"],
+        ["다음 연결", nextText()],
+        ["작동 모드", esc(MODE_KO[st.mode] || st.mode || "–")],
+        ["Wi-Fi", st.ssid ? `${esc(st.ssid)} · ${rssi ?? "–"} dBm ${q ? `(${q})` : ""}` : "–"],
+        ["센서", `${sens(st.ina219_ok, "전류")} · ${sens(st.ds18b20_ok, "온도")}`],
+        ["마지막 재시작", `${esc(RESET_KO[st.last_reset] || st.last_reset || "–")}${ok(st.boot_count) ? ` · 누적 ${num(st.boot_count)}회` : ""}`],
+      ];
+      if (ok(st.held_min) && num(st.held_min) > 0) rows.push(["보드에 보관 중", `${num(st.held_min)}분 측정값 (측정 시작 시 누른 시각 이후만 올라감)`]);
+      if (ok(st.offline_fixed) && num(st.offline_fixed) > 0) rows.push(["오프라인 기록", `${num(st.offline_fixed)}개를 실제 시각으로 맞춰 올림`]);
+      if (st.last_error?.msg) rows.push(["최근 오류", `<span style="font-family:var(--mono);font-size:12.5px">${esc(st.last_error.msg)}</span>`]);
+      rows.push(["펌웨어", esc(st.fw || "–")]);
+      $("statusRows").innerHTML = rows.map(([k, v]) => `<div class="row"><span>${k}</span><span>${v}</span></div>`).join("");
+    }
+
+    function renderSessions() {
+      if (S.sessions === undefined) return;
+      const list = Object.entries(S.sessions).map(([id, s]) => ({ id, ...s })).filter((s) => ok(s.start)).sort((a, b) => num(b.start) - num(a.start));
+      $("sessList").innerHTML = list.length
+        ? list.map((s) => {
+            const live = !ok(s.end) && !s.canceled;
+            const by = [s.start_by && `시작 ${esc(s.start_by)}`, s.end_by && `종료 ${esc(s.end_by)}`].filter(Boolean).join(" · ");
+            return `<li class="${s.canceled ? "canceled" : ""}"><span><span class="when">${kst(s.start)} → ${live ? '<span class="live">측정 중</span>' : kst(s.end, kst(s.end).slice(0, -6) !== kst(s.start).slice(0, -6))}</span>${s.canceled ? '<span class="tag">시작 취소됨</span>' : ""}</span>
+              <span class="dur">${dur((live ? nowSec() : num(s.end)) - num(s.start))}</span>
+              ${by ? `<span class="by">${by}</span>` : ""}</li>`;
+          }).join("")
+        : `<li class="empty">아직 측정 기록이 없습니다.</li>`;
+    }
+
+    function renderAll() { renderMeasure(); renderDebug(); renderStatus(); renderSessions(); }
+    setInterval(() => { if (me && !$("panel").hidden) renderAll(); }, 30000);
+
+    /* =========================================================
+       명령 보내기
+       ========================================================= */
+    let busy = false;
+    const who = () => (me?.email || "").replace(`@${ID_EMAIL_DOMAIN}`, "");
+
+    async function send(fn, flashId) {
+      busy = true; renderAll();
+      try { await fn(); }
+      catch (e) {
+        console.error(e);
+        setFlash(flashId, `저장하지 못했습니다: ${esc(e.code === "PERMISSION_DENIED" || /permission/i.test(e.message) ? "권한이 없습니다 (데이터베이스 규칙 확인)" : e.message)}`, "wait");
+      }
+      finally { busy = false; renderAll(); }
+    }
+
+    // 측정 시작: 새 세션 + measuring:true (rev 로 측정기가 새 명령인지 구분)
+    const UNDO_SEC = 600;                                    // 누른 뒤 취소할 수 있는 시간 (측정기 종료 후 측정 20분보다 짧게)
+    $("startBtn").addEventListener("click", () => send(async () => {
+      const t = nowSec();
+      const sid = push(child(ref(db), "measured/sessions")).key;
+      const c = S.config || {};
+      await update(ref(db), {
+        [`measured/sessions/${sid}`]: { start: t, start_by: who() },
+        "measured/config/undo": { type: "start", at: t, session_id: sid,
+          prev_start_at: c.start_at ?? null, prev_stop_at: c.stop_at ?? null, prev_session_id: c.session_id ?? null },
+        "measured/config/measuring": true,
+        "measured/config/start_at": t,                       // 측정기는 이 시각 이후 값부터 올림
+        "measured/config/rev": t,
+        "measured/config/session_id": sid,
+        "measured/config/updated_at": t,
+        "measured/config/updated_by": who(),
+      });
+    }, "measPending"));
+
+    // 측정 종료: 한 번 더 눌러야 실행 (실수 방지)
+    let armTimer = null;
+    function disarmStop() {
+      clearTimeout(armTimer);
+      const b = $("stopBtn");
+      b.classList.remove("armed");
+      b.textContent = "측정 종료";
+    }
+    $("stopBtn").addEventListener("click", () => {
+      const b = $("stopBtn");
+      if (!b.classList.contains("armed")) {
+        b.classList.add("armed");
+        b.textContent = "한 번 더 누르면 종료";
+        armTimer = setTimeout(disarmStop, 4000);
+        return;
+      }
+      disarmStop();
+      send(async () => {
+        const t = nowSec();
+        const upd = {
+          "measured/config/measuring": false,
+          "measured/config/stop_at": t,                      // 측정기는 이 시각 이후 값은 버림
+          "measured/config/rev": t,
+          "measured/config/updated_at": t,
+          "measured/config/updated_by": who(),
+        };
+        const sess = currentSession();
+        if (sess) { upd[`measured/sessions/${sess.id}/end`] = t; upd[`measured/sessions/${sess.id}/end_by`] = who(); }
+        upd["measured/config/undo"] = { type: "stop", at: t, session_id: sess?.id ?? null, prev_stop_at: S.config?.stop_at ?? null };
+        await update(ref(db), upd);
+      }, "measPending");
+    });
+
+    // ---------- 방금 누른 버튼 취소 ----------
+    function undoInfo() {
+      const u = S.config?.undo;
+      if (!u || !ok(u.at)) return null;
+      const left = num(u.at) + UNDO_SEC - nowSec();
+      return left > 0 ? { ...u, left } : null;
+    }
+    function renderUndo() {
+      const u = undoInfo(), b = $("undoBtn");
+      if (!u || busy) { b.hidden = true; disarmUndo(); return; }
+      b.hidden = false;
+      const m = Math.floor(u.left / 60), x = u.left % 60;
+      const label = u.type === "start" ? "방금 누른 측정 시작 취소" : "방금 누른 측정 종료 취소";
+      if (!b.classList.contains("armed")) b.innerHTML = `${label}<span class="cd">${m}:${pad2(x)}</span>`;
+    }
+    let undoArmT = null;
+    function disarmUndo() { clearTimeout(undoArmT); $("undoBtn").classList.remove("armed", "danger"); }
+    $("undoBtn").addEventListener("click", () => {
+      const u = undoInfo(), b = $("undoBtn");
+      if (!u) return;
+      if (u.type === "start" && !b.classList.contains("armed")) {   // 기록 삭제가 따르므로 한 번 더 확인
+        b.classList.add("armed", "danger");
+        b.textContent = "한 번 더 누르면 시작 취소 (그동안 올라간 기록 삭제)";
+        undoArmT = setTimeout(() => { disarmUndo(); renderUndo(); }, 4000);
+        return;
+      }
+      disarmUndo();
+      send(async () => {
+        const t = nowSec();
+        const upd = { "measured/config/rev": t, "measured/config/updated_at": t, "measured/config/updated_by": who(), "measured/config/undo": null };
+        if (u.type === "stop") {                             // 종료 취소: 측정 계속, 세션 다시 열기
+          upd["measured/config/measuring"] = true;
+          upd["measured/config/stop_at"] = u.prev_stop_at ?? null;
+          if (u.session_id) { upd[`measured/sessions/${u.session_id}/end`] = null; upd[`measured/sessions/${u.session_id}/end_by`] = null; }
+        } else {                                             // 시작 취소: 보관 모드로, 그 시작 이후 기록 삭제 요청
+          upd["measured/config/measuring"] = false;
+          upd["measured/config/start_at"] = u.prev_start_at ?? null;
+          upd["measured/config/stop_at"] = u.prev_stop_at ?? null;
+          upd["measured/config/session_id"] = u.prev_session_id ?? null;
+          upd["measured/config/del_from"] = S.config?.start_at ?? u.at;
+          upd["measured/config/del_to"] = t;
+          upd["measured/config/del_rev"] = t;
+          if (u.session_id) {
+            upd[`measured/sessions/${u.session_id}/canceled`] = true;
+            upd[`measured/sessions/${u.session_id}/end`] = t;
+            upd[`measured/sessions/${u.session_id}/end_by`] = who();
+          }
+        }
+        await update(ref(db), upd);
+      }, "measPending");
+    });
+    setInterval(() => { if (me && !$("panel").hidden) renderUndo(); }, 1000);
+
+    $("dbgSw").addEventListener("click", () => send(async () => {
+      const t = nowSec();
+      await update(ref(db, "measured/config"), { debug: !(S.config?.debug === true), updated_at: t, updated_by: who() });
+    }, "dbgPending"));
+  </script>
+</body>
+</html>
