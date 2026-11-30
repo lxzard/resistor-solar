@@ -154,12 +154,11 @@
           </div>
           <button class="btn undo" id="undoBtn" type="button" hidden></button>
           <p class="pending" id="measPending" hidden></p>
-          <p class="pending" id="delPending" hidden></p>
           <p class="hint">
             <b>측정 시작:</b> 아침에 측정기를 밖에 내놓은 뒤 누르세요. 측정기는 해가 뜨면 미리 측정해 보드에 보관해 두었다가, 명령을 받으면(최대 10분 뒤) <b>버튼을 누른 시각 이후의 값만</b> 올립니다.<br />
             <b>측정 종료:</b> 회수할 때 누르세요. 버튼을 누른 시각 이후의 값은 올라가지 않고, 측정기는 보관 모드로 바뀝니다.<br />
             측정기가 명령을 늦게 받아도(Wi-Fi가 잠시 안 될 때 등) 누른 시각을 기준으로 잘라 올리므로 기록은 정확합니다. 보드에는 최대 11시간까지 보관됩니다.<br />
-            <b>잘못 눌렀다면:</b> 누른 뒤 10분 안에 나타나는 취소 버튼을 누르세요. 종료를 취소하면 빈틈 없이 이어서 기록되고(측정기는 종료 후 20분간 밤에도 측정을 계속합니다), 시작을 취소하면 그 시작 이후 올라간 기록이 측정기에 의해 삭제됩니다.
+            <b>잘못 눌렀다면:</b> 누른 뒤 10분 안에 나타나는 취소 버튼을 누르세요. 종료를 취소하면 빈틈 없이 이어서 기록되고(측정기는 종료 후 20분간 밤에도 측정을 계속합니다), 시작을 취소하면 측정기가 보관 모드로 돌아갑니다. 이미 올라간 기록은 지우지 않고 웹사이트에서 <b>"취소된 측정"</b>으로 표시되며 일사량 계산에서 빠집니다.
           </p>
         </div>
       </section>
@@ -397,10 +396,6 @@
         setFlash("measPending", `측정기 반영 대기 · ${nextText()}${fw}`, "wait");
       } else setFlash("measPending", `측정기에 반영됨 ✓ ${has ? "측정 중" : "보관 모드"}`, "done");
 
-      if (!ok(S.config.del_rev)) setFlash("delPending", "");
-      else if (S.status && num(S.status.del_rev) === num(S.config.del_rev))
-        setFlash("delPending", `취소된 측정 기록 삭제 완료 ✓ (${kst(S.config.del_from)} 이후)`, "done");
-      else setFlash("delPending", `취소된 측정 기록(${kst(S.config.del_from)} 이후) 삭제 대기 · ${nextText()}`, "wait");
       renderUndo();
     }
 
@@ -550,9 +545,9 @@
     $("undoBtn").addEventListener("click", () => {
       const u = undoInfo(), b = $("undoBtn");
       if (!u) return;
-      if (u.type === "start" && !b.classList.contains("armed")) {   // 기록 삭제가 따르므로 한 번 더 확인
+      if (u.type === "start" && !b.classList.contains("armed")) {   // 측정 기록이 취소 표시되므로 한 번 더 확인
         b.classList.add("armed", "danger");
-        b.textContent = "한 번 더 누르면 시작 취소 (그동안 올라간 기록 삭제)";
+        b.textContent = "한 번 더 누르면 시작 취소 (올라간 기록은 '취소됨'으로 표시)";
         undoArmT = setTimeout(() => { disarmUndo(); renderUndo(); }, 4000);
         return;
       }
@@ -564,14 +559,11 @@
           upd["control/config/measuring"] = true;
           upd["control/config/stop_at"] = u.prev_stop_at ?? null;
           if (u.session_id) { upd[`control/sessions/${u.session_id}/end`] = null; upd[`control/sessions/${u.session_id}/end_by`] = null; }
-        } else {                                             // 시작 취소: 보관 모드로, 그 시작 이후 기록 삭제 요청
+        } else {                                             // 시작 취소: 보관 모드로. 그 세션은 canceled 로 표시(기록은 지우지 않음)
           upd["control/config/measuring"] = false;
           upd["control/config/start_at"] = u.prev_start_at ?? null;
           upd["control/config/stop_at"] = u.prev_stop_at ?? null;
           upd["control/config/session_id"] = u.prev_session_id ?? null;
-          upd["control/config/del_from"] = S.config?.start_at ?? u.at;
-          upd["control/config/del_to"] = t;
-          upd["control/config/del_rev"] = t;
           if (u.session_id) {
             upd[`control/sessions/${u.session_id}/canceled`] = true;
             upd[`control/sessions/${u.session_id}/end`] = t;

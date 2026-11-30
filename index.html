@@ -893,7 +893,7 @@
               <tr><td><code>measured/night/날짜/시각</code></td><td>밤 1시간 간격 온도</td><td>측정기</td></tr>
               <tr><td><code>measured/latest</code></td><td>가장 최근 10분 측정값</td><td>측정기</td></tr>
               <tr><td><code>measured/status</code></td><td>측정기 상태(마지막 전송, Wi-Fi, 센서, 최근 온도, 재시작·오류 기록)</td><td>측정기</td></tr>
-              <tr><td><code>control/config</code></td><td>관리자 명령(측정 시작·종료, 디버그 모드, 취소한 측정의 삭제 요청). 측정기는 읽기만 함</td><td>관리자 페이지</td></tr>
+              <tr><td><code>control/config</code></td><td>관리자 명령(측정 시작·종료, 디버그 모드). 측정기는 읽기만 함</td><td>관리자 페이지</td></tr>
               <tr><td><code>control/sessions</code></td><td>측정 기간 기록(시작·종료 시각, 누른 사람, 취소 여부)</td><td>관리자 페이지</td></tr>
             </tbody>
           </table>
@@ -1376,9 +1376,21 @@
     // 맑은 하늘 일사량(Haurwitz, W/m²): 하루 중 측정하지 못한 부분의 비중을 가늠하는 데만 씀
     const clearSky = (elev) => (elev > 0 ? 1098 * Math.sin((elev * Math.PI) / 180) * Math.exp(-0.057 / Math.sin((elev * Math.PI) / 180)) : 0);
 
+    // 관리자가 "측정 시작 취소"한 기간: 그 시작 ~ 다음 측정 시작 전. DB 기록은 그대로 두고 웹사이트에서만 숨김
+    let canceledRanges = [];
+    function rebuildCanceled(sessions) {
+      const list = Object.values(sessions || {}).filter((x) => x && ok(x.start)).sort((a, b) => num(a.start) - num(b.start));
+      canceledRanges = list.filter((x) => x.canceled).map((cs) => {
+        const next = list.find((o) => num(o.start) > num(cs.start));
+        return { from: num(cs.start), to: next ? num(next.start) : Infinity };
+      });
+    }
+    // 10분 구간이 취소된 기간에 속하는지 (시작 시각이 든 칸은 포함, 다음 시작 시각이 든 칸은 다음 측정 것)
+    const isCanceled = (r) => canceledRanges.some((c) => num(r.t) + 600 > c.from && num(r.t) + 600 <= c.to);
+
     // 하루 측정 기록 → 일사량 합계(kWh/m²)와 측정률. 측정률 = 측정한 구간의 맑은 하늘 일사량 / 하루 전체
     function dailyIrr(logObj, date) {
-      const recs = Object.values(logObj || {}).filter((r) => r && ok(r.t) && ok(r.i_ma));
+      const recs = Object.values(logObj || {}).filter((r) => r && ok(r.t) && ok(r.i_ma) && !isCanceled(r));
       if (!ok(METER.IRR_K) || !isDate(date)) return null;
       const d0 = toUTC(date) / 1000 - 9 * 3600;                 // 그날 0시(한국 시간)
       let total = 0;
@@ -1662,7 +1674,7 @@
       renderDiagram();
       if (r === undefined) return;
       const wrap = $("mCurrentWrap");
-      if (!r || !ok(r.t)) {
+      if (!r || !ok(r.t) || isCanceled(r)) {             // 취소된 측정은 화면에 내보이지 않음
         wrap.classList.add("empty");
         setText("mCurrent", "데이터 없음");
         $("mLatestTime").textContent = "";
@@ -1688,7 +1700,7 @@
     }
 
     function dayRecords() {
-      return Object.values(meter.log || {}).filter((r) => r && ok(r.t)).sort((a, b) => num(a.t) - num(b.t));
+      return Object.values(meter.log || {}).filter((r) => r && ok(r.t) && !isCanceled(r)).sort((a, b) => num(a.t) - num(b.t));
     }
 
     function renderMeterDay() {
@@ -2038,9 +2050,13 @@
       if (!dbi || !ok(METER.IRR_K)) return;
       try {
         const snap = await get(query(ref(dbi, `${METER.PATH}/log`), orderByKey(), limitToLast(METER.DAYS)));
-        const v = snap.val() || {};
-        measuredDays = new Map(Object.entries(v).map(([d, log]) => [d, dailyIrr(log, d)]).filter(([, x]) => x && x.n));
+        measuredLogs = snap.val() || {};
       } catch (e) { console.error(e); return; }
+      recomputeMeasuredDays();
+    }
+    let measuredLogs = {};
+    function recomputeMeasuredDays() {
+      measuredDays = new Map(Object.entries(measuredLogs).map(([d, log]) => [d, dailyIrr(log, d)]).filter(([, x]) => x && x.n));
       if (lastSolar !== undefined && chart) renderChart(normalize(lastSolar));
       renderCompare();
     }
@@ -2183,6 +2199,11 @@
       });
 
       loadMeasuredDays();
+      onValue(ref(dbi, "control/sessions"), (snap) => {       // 취소된 측정 기간 (읽기 공개)
+        rebuildCanceled(snap.val());
+        recomputeMeasuredDays();
+        if (meterStarted) { renderMeterLatest(); renderMeterDay(); }
+      }, (e) => console.error(e));
       onValue(
         ref(dbi, DB_PATH),
         (snap) => { setNotice("error", ""); render(snap.val()); renderCompare(); },
