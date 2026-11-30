@@ -8,13 +8,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  
-  <!-- Vercel Web Analytics -->
-  <script>
-    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-  </script>
-  <script defer src="/_vercel/insights/script.js"></script>
-
   <style>
     :root {
       --bg: #faf8f3; --surface: #fffdf8; --ink: #141414; --ink-2: #5c5a55; --ink-3: #8f8c85;
@@ -325,8 +318,8 @@
       $("who").textContent = (me.email || "").replace(`@${ID_EMAIL_DOMAIN}`, "");
       const err = (e) => { console.error(e); setFlash("measPending", `데이터를 불러오지 못했습니다: ${esc(e.code || e.message)}`, "wait"); };
       unsubs.push(onValue(ref(db, "measured/status"), (s) => { S.status = s.val() || null; renderAll(); }, err));
-      unsubs.push(onValue(ref(db, "measured/config"), (s) => { S.config = s.val() || {}; renderAll(); }, err));
-      unsubs.push(onValue(query(ref(db, "measured/sessions"), limitToLast(10)), (s) => { S.sessions = s.val() || {}; renderAll(); }, err));
+      unsubs.push(onValue(ref(db, "control/config"), (s) => { S.config = s.val() || {}; renderAll(); }, err));
+      unsubs.push(onValue(query(ref(db, "control/sessions"), limitToLast(10)), (s) => { S.sessions = s.val() || {}; renderAll(); }, err));
     }
 
     /* =========================================================
@@ -400,7 +393,7 @@
 
       if (!ok(S.config.rev)) setFlash("measPending", "");
       else if (!applied) {
-        const fw = S.status?.fw && !String(S.status.fw).match(/^(2\.([3-9]|\d\d)|[3-9])/) ? ` · 측정기 펌웨어(${esc(S.status.fw)})가 2.3 이상이어야 반영됩니다` : "";
+        const fw = S.status?.fw && !String(S.status.fw).match(/^(2\.([4-9]|\d\d)|[3-9])/) ? ` · 측정기 펌웨어(${esc(S.status.fw)})가 2.4 이상이어야 명령을 받습니다` : "";
         setFlash("measPending", `측정기 반영 대기 · ${nextText()}${fw}`, "wait");
       } else setFlash("measPending", `측정기에 반영됨 ✓ ${has ? "측정 중" : "보관 모드"}`, "done");
 
@@ -442,6 +435,7 @@
         ["작동 모드", esc(MODE_KO[st.mode] || st.mode || "–")],
         ["Wi-Fi", st.ssid ? `${esc(st.ssid)} · ${rssi ?? "–"} dBm ${q ? `(${q})` : ""}` : "–"],
         ["센서", `${sens(st.ina219_ok, "전류")} · ${sens(st.ds18b20_ok, "온도")}`],
+        ["최근 온도", ok(st.t_c) ? `${num(st.t_c).toFixed(1)} °C${st.t_time ? ` (${esc(String(st.t_time).slice(5, 16))})` : ""}` : "–"],
         ["마지막 재시작", `${esc(RESET_KO[st.last_reset] || st.last_reset || "–")}${ok(st.boot_count) ? ` · 누적 ${num(st.boot_count)}회` : ""}`],
       ];
       if (ok(st.held_min) && num(st.held_min) > 0) rows.push(["보드에 보관 중", `${num(st.held_min)}분 측정값 (측정 시작 시 누른 시각 이후만 올라감)`]);
@@ -488,18 +482,18 @@
     const UNDO_SEC = 600;                                    // 누른 뒤 취소할 수 있는 시간 (측정기 종료 후 측정 20분보다 짧게)
     $("startBtn").addEventListener("click", () => send(async () => {
       const t = nowSec();
-      const sid = push(child(ref(db), "measured/sessions")).key;
+      const sid = push(child(ref(db), "control/sessions")).key;
       const c = S.config || {};
       await update(ref(db), {
-        [`measured/sessions/${sid}`]: { start: t, start_by: who() },
-        "measured/config/undo": { type: "start", at: t, session_id: sid,
+        [`control/sessions/${sid}`]: { start: t, start_by: who() },
+        "control/config/undo": { type: "start", at: t, session_id: sid,
           prev_start_at: c.start_at ?? null, prev_stop_at: c.stop_at ?? null, prev_session_id: c.session_id ?? null },
-        "measured/config/measuring": true,
-        "measured/config/start_at": t,                       // 측정기는 이 시각 이후 값부터 올림
-        "measured/config/rev": t,
-        "measured/config/session_id": sid,
-        "measured/config/updated_at": t,
-        "measured/config/updated_by": who(),
+        "control/config/measuring": true,
+        "control/config/start_at": t,                       // 측정기는 이 시각 이후 값부터 올림
+        "control/config/rev": t,
+        "control/config/session_id": sid,
+        "control/config/updated_at": t,
+        "control/config/updated_by": who(),
       });
     }, "measPending"));
 
@@ -523,15 +517,15 @@
       send(async () => {
         const t = nowSec();
         const upd = {
-          "measured/config/measuring": false,
-          "measured/config/stop_at": t,                      // 측정기는 이 시각 이후 값은 버림
-          "measured/config/rev": t,
-          "measured/config/updated_at": t,
-          "measured/config/updated_by": who(),
+          "control/config/measuring": false,
+          "control/config/stop_at": t,                      // 측정기는 이 시각 이후 값은 버림
+          "control/config/rev": t,
+          "control/config/updated_at": t,
+          "control/config/updated_by": who(),
         };
         const sess = currentSession();
-        if (sess) { upd[`measured/sessions/${sess.id}/end`] = t; upd[`measured/sessions/${sess.id}/end_by`] = who(); }
-        upd["measured/config/undo"] = { type: "stop", at: t, session_id: sess?.id ?? null, prev_stop_at: S.config?.stop_at ?? null };
+        if (sess) { upd[`control/sessions/${sess.id}/end`] = t; upd[`control/sessions/${sess.id}/end_by`] = who(); }
+        upd["control/config/undo"] = { type: "stop", at: t, session_id: sess?.id ?? null, prev_stop_at: S.config?.stop_at ?? null };
         await update(ref(db), upd);
       }, "measPending");
     });
@@ -565,23 +559,23 @@
       disarmUndo();
       send(async () => {
         const t = nowSec();
-        const upd = { "measured/config/rev": t, "measured/config/updated_at": t, "measured/config/updated_by": who(), "measured/config/undo": null };
+        const upd = { "control/config/rev": t, "control/config/updated_at": t, "control/config/updated_by": who(), "control/config/undo": null };
         if (u.type === "stop") {                             // 종료 취소: 측정 계속, 세션 다시 열기
-          upd["measured/config/measuring"] = true;
-          upd["measured/config/stop_at"] = u.prev_stop_at ?? null;
-          if (u.session_id) { upd[`measured/sessions/${u.session_id}/end`] = null; upd[`measured/sessions/${u.session_id}/end_by`] = null; }
+          upd["control/config/measuring"] = true;
+          upd["control/config/stop_at"] = u.prev_stop_at ?? null;
+          if (u.session_id) { upd[`control/sessions/${u.session_id}/end`] = null; upd[`control/sessions/${u.session_id}/end_by`] = null; }
         } else {                                             // 시작 취소: 보관 모드로, 그 시작 이후 기록 삭제 요청
-          upd["measured/config/measuring"] = false;
-          upd["measured/config/start_at"] = u.prev_start_at ?? null;
-          upd["measured/config/stop_at"] = u.prev_stop_at ?? null;
-          upd["measured/config/session_id"] = u.prev_session_id ?? null;
-          upd["measured/config/del_from"] = S.config?.start_at ?? u.at;
-          upd["measured/config/del_to"] = t;
-          upd["measured/config/del_rev"] = t;
+          upd["control/config/measuring"] = false;
+          upd["control/config/start_at"] = u.prev_start_at ?? null;
+          upd["control/config/stop_at"] = u.prev_stop_at ?? null;
+          upd["control/config/session_id"] = u.prev_session_id ?? null;
+          upd["control/config/del_from"] = S.config?.start_at ?? u.at;
+          upd["control/config/del_to"] = t;
+          upd["control/config/del_rev"] = t;
           if (u.session_id) {
-            upd[`measured/sessions/${u.session_id}/canceled`] = true;
-            upd[`measured/sessions/${u.session_id}/end`] = t;
-            upd[`measured/sessions/${u.session_id}/end_by`] = who();
+            upd[`control/sessions/${u.session_id}/canceled`] = true;
+            upd[`control/sessions/${u.session_id}/end`] = t;
+            upd[`control/sessions/${u.session_id}/end_by`] = who();
           }
         }
         await update(ref(db), upd);
@@ -591,7 +585,7 @@
 
     $("dbgSw").addEventListener("click", () => send(async () => {
       const t = nowSec();
-      await update(ref(db, "measured/config"), { debug: !(S.config?.debug === true), updated_at: t, updated_by: who() });
+      await update(ref(db, "control/config"), { debug: !(S.config?.debug === true), updated_at: t, updated_by: who() });
     }, "dbgPending"));
   </script>
 </body>

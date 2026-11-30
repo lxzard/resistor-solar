@@ -13,12 +13,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 
-  <!-- Vercel Web Analytics -->
-  <script>
-    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-  </script>
-  <script defer src="/_vercel/insights/script.js"></script>
-
   <style>
     :root {
       --bg: #faf8f3;          /* 따뜻한 흰색 */
@@ -898,10 +892,12 @@
               <tr><td><code>measured/log/날짜/시각</code></td><td>낮 10분 평균 측정값(전류, 최소·최대, 온도)</td><td>측정기</td></tr>
               <tr><td><code>measured/night/날짜/시각</code></td><td>밤 1시간 간격 온도</td><td>측정기</td></tr>
               <tr><td><code>measured/latest</code></td><td>가장 최근 10분 측정값</td><td>측정기</td></tr>
-              <tr><td><code>measured/status</code></td><td>측정기 상태(마지막 전송, Wi-Fi, 센서, 재시작·오류 기록)</td><td>측정기</td></tr>
+              <tr><td><code>measured/status</code></td><td>측정기 상태(마지막 전송, Wi-Fi, 센서, 최근 온도, 재시작·오류 기록)</td><td>측정기</td></tr>
+              <tr><td><code>control/config</code></td><td>관리자 명령(측정 시작·종료, 디버그 모드, 취소한 측정의 삭제 요청). 측정기는 읽기만 함</td><td>관리자 페이지</td></tr>
+              <tr><td><code>control/sessions</code></td><td>측정 기간 기록(시작·종료 시각, 누른 사람, 취소 여부)</td><td>관리자 페이지</td></tr>
             </tbody>
           </table>
-          <p>데이터베이스 규칙에서 측정기는 자기 계정으로 로그인해야만 <code>measured</code>에 쓸 수 있게 했습니다. 수집 프로그램은 GitHub Secret에 보관한 관리자 키로 씁니다. 웹사이트는 읽기만 합니다.</p>
+          <p>데이터베이스 규칙에서 측정기는 자기 계정으로 로그인해야만 <code>measured</code>에 쓸 수 있고, <code>control</code>은 관리자만 쓸 수 있게 했습니다. 수집 프로그램은 GitHub Secret에 보관한 관리자 키로 씁니다. 웹사이트는 읽기만 합니다.</p>
         </section>
 
         <!-- 10 -->
@@ -1439,7 +1435,7 @@
       const sens = (v) => (dead ? "unknown" : v === false ? "bad" : v === true ? "ok" : "unknown");
 
       const cur = ok(lt?.i_ma) ? `${fmt(lt.i_ma, 1)} mA` : "–";
-      const tC = night && ok(st.t_c) ? st.t_c : lt?.t_c;
+      const tC = ok(st.t_c) ? st.t_c : lt?.t_c;           // 측정기가 연결할 때마다 올리는 마지막 온도
       const ina = sens(st.ina219_ok), ds = sens(st.ds18b20_ok);
       const rssi = ok(st.rssi) ? num(st.rssi) : null;
 
@@ -1638,7 +1634,7 @@
         ["센서", `${sensor(st.ina219_ok, "전류")} · ${sensor(st.ds18b20_ok, "온도")}`],
         ["마지막 재시작", reset],
       ];
-      if (ok(st.t_c) && st.mode === "night") rows.push(["밤 온도", `${fmt(st.t_c)} °C (${esc((st.t_time || "").slice(11, 16))})`]);
+      if (ok(st.t_c)) rows.push(["최근 온도", `${fmt(st.t_c)} °C${st.t_time ? ` (${esc(String(st.t_time).slice(5, 16))})` : ""}`]);
       if (ok(st.backlog_sent) && num(st.backlog_sent) > 0) rows.push(["밀린 기록", `마지막 전송 때 ${num(st.backlog_sent)}건 함께 전송`]);
       if (st.fw) rows.push(["펌웨어", esc(st.fw)]);
       $("mStatusRows").innerHTML = rows.map(([k, v]) => `<div class="row"><span>${k}</span><span>${v}</span></div>`).join("");
