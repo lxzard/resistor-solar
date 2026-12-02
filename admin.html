@@ -48,6 +48,10 @@
     .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
     .btn.big { font-size: 16px; font-weight: 700; padding: 14px 18px; border-radius: 12px; width: 100%; }
     .btn.danger.armed { background: var(--bad); color: #fff; border-color: var(--bad); }
+    .btn.wipe { width: 100%; margin-top: 12px; color: var(--bad); border-color: var(--bad); font-weight: 700; padding: 12px 14px; }
+    .btn.wipe.armed { background: var(--bad); color: #fff; }
+    .wipe-what { font-size: 13.5px; color: var(--ink-2); }
+    .wipe-what b { color: var(--ink); }
     .btn.small { font-size: 12.5px; padding: 4px 10px; }
 
     /* 로그인 */
@@ -182,6 +186,19 @@
       <section>
         <h2>최근 측정 기록 <small>최근 10회</small></h2>
         <div class="card"><ul class="sess" id="sessList"><li class="empty">불러오는 중…</li></ul></div>
+      </section>
+
+      <section>
+        <h2>요청 강제 삭제</h2>
+        <div class="card">
+          <p class="wipe-what" id="wipeWhat">불러오는 중…</p>
+          <button class="btn wipe" id="wipeBtn" type="button">측정기 요청 강제 삭제</button>
+          <p class="pending" id="wipePending" hidden></p>
+          <p class="hint">
+            측정기에 보낸 요청(<code>control/config</code>: 측정 시작·종료, 디버그, 취소 정보)을 통째로 지웁니다. 측정기가 반영하지 못하고 계속 "반영 대기"로 남은 요청을 없앨 때 쓰세요.<br />
+            지우면 측정기는 <b>지금 상태(측정/보관, 디버그) 그대로</b> 계속 작동하고, 이미 반영한 명령도 되돌리지 않습니다. 측정 기록과 세션 기록(최근 측정 기록)은 지우지 않습니다. 실수 방지를 위해 <b>두 번 더 눌러 확인</b>해야 삭제됩니다.
+          </p>
+        </div>
       </section>
 
       <footer><a href="./index.html#meter">← 모니터링 사이트로</a></footer>
@@ -347,7 +364,9 @@
       return { cls: "bad", label: "응답 없음" };
     }
     const deviceMeasuring = () => S.status ? S.status.measuring !== false : null;   // 펌웨어 2.2 이전은 항상 측정
-    const wantMeasuring = () => S.config?.measuring !== false;
+    // 요청이 없으면(강제 삭제 뒤) 측정기의 지금 상태를 그대로 보여 줌
+    const wantMeasuring = () => (S.config && "measuring" in S.config) ? S.config.measuring !== false : (deviceMeasuring() ?? true);
+    const wantDebug = () => (S.config && "debug" in S.config) ? S.config.debug === true : S.status?.debug === true;
     function nextText() {
       const n = nextContact();
       if (!n) return "알 수 없음";
@@ -368,6 +387,11 @@
 
     function currentSession() {
       const id = S.config?.session_id;
+      if (!id && S.sessions && !(S.config && "measuring" in S.config)) {   // 요청을 강제 삭제한 뒤: 아직 열려 있는 마지막 세션
+        const open = Object.entries(S.sessions).filter(([, x]) => x && ok(x.start) && !ok(x.end) && !x.canceled)
+          .sort((a, b) => num(b[1].start) - num(a[1].start))[0];
+        return open ? { id: open[0], ...open[1] } : null;
+      }
       const s = id && S.sessions ? S.sessions[id] : null;
       return s && !ok(s.end) ? { id, ...s } : null;
     }
@@ -401,7 +425,7 @@
 
     function renderDebug() {
       if (S.config === undefined || S.status === undefined) return;
-      const want = S.config.debug === true;
+      const want = wantDebug();
       const sw = $("dbgSw");
       sw.setAttribute("aria-checked", String(want));
       sw.disabled = busy;
@@ -454,7 +478,26 @@
         : `<li class="empty">아직 측정 기록이 없습니다.</li>`;
     }
 
-    function renderAll() { renderMeasure(); renderDebug(); renderStatus(); renderSessions(); }
+    function renderWipe() {
+      if (S.config === undefined || S.status === undefined) return;
+      const c = S.config || {};
+      const b = $("wipeBtn");
+      const keys = Object.keys(c);
+      if (!keys.length) {
+        $("wipeWhat").innerHTML = "측정기에 보낸 요청이 없습니다. 측정기는 지금 상태 그대로 작동합니다.";
+        b.disabled = true; disarmWipe(); return;
+      }
+      const parts = [];
+      if ("measuring" in c) {
+        const applied = !ok(c.rev) || (S.status && num(S.status.config_rev) === num(c.rev));
+        parts.push(`<b>${c.measuring === false ? "측정 종료" : "측정 시작"}</b>${ok(c.rev) ? ` (${kst(c.rev)})` : ""} · ${applied ? "반영됨" : "<b>반영 대기</b>"}`);
+      }
+      if ("debug" in c) parts.push(`<b>디버그 ${c.debug === true ? "켜기" : "끄기"}</b> · ${S.status && (S.status.debug === true) === (c.debug === true) ? "반영됨" : "<b>반영 대기</b>"}`);
+      if (c.undo) parts.push("취소 버튼 정보");
+      $("wipeWhat").innerHTML = `지울 요청: ${parts.join(" / ") || "기타 설정"}${c.updated_by ? ` · 마지막으로 보낸 사람 ${esc(c.updated_by)}` : ""}`;
+      b.disabled = busy;
+    }
+    function renderAll() { renderMeasure(); renderDebug(); renderStatus(); renderSessions(); renderWipe(); }
     setInterval(() => { if (me && !$("panel").hidden) renderAll(); }, 30000);
 
     /* =========================================================
@@ -575,9 +618,34 @@
     });
     setInterval(() => { if (me && !$("panel").hidden) renderUndo(); }, 1000);
 
+    // ---------- 요청 강제 삭제: 두 번 더 눌러 확인 ----------
+    let wipeStep = 0, wipeT = null;
+    function disarmWipe() {
+      clearTimeout(wipeT); wipeStep = 0;
+      const b = $("wipeBtn");
+      b.classList.remove("armed");
+      b.textContent = "측정기 요청 강제 삭제";
+    }
+    $("wipeBtn").addEventListener("click", () => {
+      const b = $("wipeBtn");
+      clearTimeout(wipeT);
+      if (wipeStep < 2) {
+        wipeStep++;
+        b.classList.add("armed");
+        b.textContent = wipeStep === 1 ? "확인 1/2 · 정말 지울까요? 한 번 더 누르세요" : "확인 2/2 · 마지막입니다. 누르면 바로 삭제됩니다";
+        wipeT = setTimeout(disarmWipe, 5000);              // 5초 안에 누르지 않으면 처음으로
+        return;
+      }
+      disarmWipe();
+      send(async () => {
+        await update(ref(db), { "control/config": null });
+        setTimeout(() => setFlash("wipePending", "요청을 삭제했습니다. 측정기는 지금 상태 그대로 작동합니다.", "done"), 0);
+      }, "wipePending");
+    });
+
     $("dbgSw").addEventListener("click", () => send(async () => {
       const t = nowSec();
-      await update(ref(db, "control/config"), { debug: !(S.config?.debug === true), updated_at: t, updated_by: who() });
+      await update(ref(db, "control/config"), { debug: !wantDebug(), updated_at: t, updated_by: who() });
     }, "dbgPending"));
   </script>
 </body>
