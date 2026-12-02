@@ -235,7 +235,7 @@
       const d = new Date((num(sec) + 9 * 3600) * 1000);
       const t = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
       if (!withDate) return t;
-      const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+      const today = new Date(nowSec() * 1000 + 9 * 3600 * 1000).toISOString().slice(0, 10);
       const day = d.toISOString().slice(0, 10);
       return day === today ? `오늘 ${t}` : `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${t}`;
     }
@@ -245,13 +245,23 @@
       return h ? `${h}시간 ${pad2(m)}분` : `${m}분`;
     }
     function ago(sec) {
-      const m = Math.floor(Math.max(0, Date.now() / 1000 - sec) / 60);
+      const m = Math.floor(Math.max(0, nowSec() - sec) / 60);
       if (m < 1) return "방금";
       if (m < 60) return `${m}분 전`;
       if (m < 1440) return `${Math.floor(m / 60)}시간 ${m % 60}분 전`;
       return `${Math.floor(m / 1440)}일 전`;
     }
-    const nowSec = () => Math.floor(Date.now() / 1000);
+    // 명령 시각은 Firebase 서버 시각 기준 (휴대폰·PC 시계가 틀려도 측정 시작·종료 시각이 정확하게)
+    let serverOffsetMs = null;                               // 서버 시각 - 이 기기 시각 (ms). 받기 전에는 null
+    let offsetWaiters = [];
+    const nowSec = () => Math.floor((Date.now() + (serverOffsetMs ?? 0)) / 1000);
+    function waitServerOffset(ms = 4000) {                   // 명령 보내기 전에 서버 시각 차이를 받을 때까지 잠깐 기다림
+      if (serverOffsetMs !== null) return Promise.resolve(true);
+      return new Promise((res) => {
+        const t = setTimeout(() => res(false), ms);
+        offsetWaiters.push(() => { clearTimeout(t); res(true); });
+      });
+    }
 
     /* =========================================================
        Firebase
@@ -265,6 +275,11 @@
       const app = initializeApp(firebaseConfig);
       auth = getAuth(app);
       db = getDatabase(app);
+      onValue(ref(db, ".info/serverTimeOffset"), (s) => {     // 연결되면 Firebase 가 알려 주는 시계 차이
+        serverOffsetMs = Number(s.val()) || 0;
+        offsetWaiters.splice(0).forEach((f) => f());
+        if (me && !$("panel").hidden) renderAll();
+      });
     } catch (e) {
       $("bootMsg").className = "msg err";
       $("bootMsg").textContent = `초기화 실패: ${e.message}`;
@@ -358,7 +373,7 @@
       const st = S.status, last = lastContact();
       if (!st || !last) return { cls: "none", label: "기록 없음" };
       const every = st.mode === "night" ? NIGHT_INTERVAL_MIN : st.mode === "stopped" ? STOP_POLL_MIN : DAY_INTERVAL_MIN;
-      const ageMin = (Date.now() / 1000 - last) / 60;
+      const ageMin = (nowSec() - last) / 60;
       if (ageMin <= every * 2 + 5) return { cls: "ok", label: "연결 정상" };
       if (ageMin <= 6 * 60) return { cls: "caution", label: "연결 지연" };
       return { cls: "bad", label: "응답 없음" };
@@ -370,7 +385,7 @@
     function nextText() {
       const n = nextContact();
       if (!n) return "알 수 없음";
-      const left = n - Date.now() / 1000;
+      const left = n - nowSec();
       if (left > 0) return `다음 연결 약 <b>${Math.ceil(left / 60)}분</b> 후 (${kst(n, false)})`;
       return `연결 예정 시각(${kst(n, false)})이 지났습니다`;
     }
@@ -461,6 +476,10 @@
       if (ok(st.offline_fixed) && num(st.offline_fixed) > 0) rows.push(["오프라인 기록", `${num(st.offline_fixed)}개를 실제 시각으로 맞춰 올림`]);
       if (st.last_error?.msg) rows.push(["최근 오류", `<span style="font-family:var(--mono);font-size:12.5px">${esc(st.last_error.msg)}</span>`]);
       rows.push(["펌웨어", esc(st.fw || "–")]);
+      if (serverOffsetMs !== null && Math.abs(serverOffsetMs) >= 30000) {   // 이 기기 시계가 30초 넘게 틀리면 알려 줌
+        const d = Math.round(Math.abs(serverOffsetMs) / 1000);
+        rows.push(["이 기기 시계", `<span class="bad-t">서버보다 ${d >= 120 ? `${Math.round(d / 60)}분` : `${d}초`} ${serverOffsetMs > 0 ? "느림" : "빠름"}</span> · 명령은 서버 시각 기준으로 보냄`]);
+      }
       $("statusRows").innerHTML = rows.map(([k, v]) => `<div class="row"><span>${k}</span><span>${v}</span></div>`).join("");
     }
 
@@ -508,7 +527,10 @@
 
     async function send(fn, flashId) {
       busy = true; renderAll();
-      try { await fn(); }
+      try {
+        if (!(await waitServerOffset())) throw new Error("서버에 연결되지 않아 서버 시각을 확인하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.");
+        await fn();
+      }
       catch (e) {
         console.error(e);
         setFlash(flashId, `저장하지 못했습니다: ${esc(e.code === "PERMISSION_DENIED" || /permission/i.test(e.message) ? "권한이 없습니다 (데이터베이스 규칙 확인)" : e.message)}`, "wait");
