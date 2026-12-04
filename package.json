@@ -1,0 +1,21 @@
+{
+  "name": "resistor-solar",
+  "version": "1.0.0",
+  "description": "School solar power monitoring dashboard with ECMWF forecast",
+  "private": true,
+  "scripts": {
+    "dev": "python3 -m http.server 8000",
+    "build": "echo 'No build step required for static HTML'",
+    "lint": "echo 'No linter configured'"
+  },
+  "keywords": [
+    "solar",
+    "monitoring",
+    "analytics"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1"
+  }
+}
