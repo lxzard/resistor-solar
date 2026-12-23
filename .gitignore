@@ -1,0 +1,5 @@
+# 측정기 개인정보
+solar_meter/secrets.h
+
+# 파이썬 캐시
+__pycache__/
